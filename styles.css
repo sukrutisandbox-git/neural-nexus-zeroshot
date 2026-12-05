@@ -62,9 +62,9 @@ body {
   min-height: 100vh;
   background-color: var(--bg);
   color: var(--text);
-  font-family: "Bodoni Moda", "Noto Serif Kannada", "Noto Sans Kannada", Georgia, "Times New Roman", serif;
+  font-family: "Plus Jakarta Sans", "Noto Sans Kannada", "Segoe UI", system-ui, sans-serif;
   font-size: 1rem;
-  line-height: 1.6;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.35s ease, background 0.35s ease;
 }
