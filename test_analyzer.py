@@ -291,6 +291,78 @@ class TestBackendAPI(unittest.TestCase):
                 data2 = json.loads(resp2.read().decode("utf-8"))
         self.assertEqual(data2["analysis_mode"], "rules_only")
 
+    def test_api_analyze_screenshot_success_and_validation(self):
+        # 1x1 transparent PNG in base64
+        tiny_png_b64 = (
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk"
+            "+A8AAQUBAScY42YAAAAASUVORK5CYII="
+        )
+        mock_vision = {
+            "provider": "Gemini",
+            "model": "gemini-2.5-flash",
+            "extracted_text": "Dear Sir, You SBI A/C xxxxxxxx900 has been credited 1000 Rs. To claim this money, click the link below",
+            "ai_risk_score": 92,
+            "intent": "Fake Bank Credit Scam",
+            "reasoning_en": "Screenshot shows a fake SBI credit message asking you to click a link to claim money.",
+            "reasoning_kn": "ಸ್ಕ್ರೀನ್‌ಶಾಟ್‌ನಲ್ಲಿ ನಕಲಿ SBI ಹಣದ ಸಂದೇಶವಿದ್ದು ಲಿಂಕ್ ಒತ್ತಲು ಹೇಳುತ್ತಿದೆ.",
+            "reasoning_kanglish": "Screenshot nalli fake SBI credit message iddu link click madalu heluttide.",
+            "extra_red_flags": [],
+        }
+        payload = json.dumps({
+            "message": "",
+            "image_base64": tiny_png_b64,
+            "image_mime_type": "image/png",
+            "ui_lang": "en",
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            self._url("/api/analyze"),
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with (
+            mock.patch.object(server_mod, "get_ai_provider_config", return_value={"provider": "Gemini", "model": "gemini-2.5-flash", "api_key": "test", "kind": "gemini"}),
+            mock.patch.object(server_mod, "run_ai_image_analysis", return_value=mock_vision),
+        ):
+            with urllib.request.urlopen(req) as resp:
+                self.assertEqual(resp.status, 200)
+                data = json.loads(resp.read().decode("utf-8"))
+
+        self.assertEqual(data["risk_level"], "danger")
+        self.assertGreaterEqual(data["risk_score"], 85)
+        self.assertEqual(data["input_type"], "screenshot")
+        self.assertEqual(data["analysis_mode"], "hybrid_ai")
+        self.assertIn("SBI A/C", data["extracted_text"])
+        self.assertTrue(len(data["highlight_details"]) >= 1)
+
+        # Unsupported image format returns 400
+        bad_req = urllib.request.Request(
+            self._url("/api/analyze"),
+            data=json.dumps({
+                "image_base64": tiny_png_b64,
+                "image_mime_type": "image/bmp",
+            }).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            urllib.request.urlopen(bad_req)
+        self.assertEqual(ctx.exception.code, 400)
+        ctx.exception.close()
+
+        # Screenshot without any AI key configured returns clear 400 guidance
+        nokey_req = urllib.request.Request(
+            self._url("/api/analyze"),
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with mock.patch.object(server_mod, "get_ai_provider_config", return_value=None):
+            with self.assertRaises(urllib.error.HTTPError) as ctx2:
+                urllib.request.urlopen(nokey_req)
+            self.assertEqual(ctx2.exception.code, 400)
+            ctx2.exception.close()
+
 
 if __name__ == "__main__":
     unittest.main()
