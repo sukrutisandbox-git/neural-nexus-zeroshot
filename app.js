@@ -11,6 +11,14 @@
       step1Helper:
         "Got a message on SMS or WhatsApp asking to click a link, pay a bill, or share OTP? Paste it below to check if it is safe.",
       pasteBtn: "Paste Message",
+      pasteShotBtn: "Paste Screenshot",
+      uploadShotBtn: "Upload Screenshot",
+      screenshotAttachedTitle: "Screenshot attached — ready to check!",
+      removeShotBtn: "Remove Screenshot",
+      extractedTextTitle: "📷 Text Read From Your Screenshot",
+      screenshotPastedOk: "Screenshot added! Now tap the big red button below to check it.",
+      screenshotPasteGuide: "Press Ctrl+V to paste a copied screenshot anywhere here, or tap 'Upload Screenshot'.",
+      screenshotInvalidType: "Please choose an image screenshot (PNG, JPG, WEBP, or GIF).",
       voiceBtn: "Speak Message",
       voiceListening: "Listening... Speak now",
       clearBtn: "Clear",
@@ -57,6 +65,14 @@
       step1Helper:
         "ನಿಮ್ಮ ಮೊಬೈಲ್‌ಗೆ ಬಂದ SMS ಅಥವಾ WhatsApp ಸಂದೇಶದಲ್ಲಿ ಲಿಂಕ್ ಒತ್ತಲು, ಹಣ ಕಳುಹಿಸಲು ಅಥವಾ OTP ಕೇಳಿದ್ದಾರೆಯೇ? ಕೆಳಗೆ ಹಾಕಿ ಪರೀಕ್ಷಿಸಿ.",
       pasteBtn: "ಪೇಸ್ಟ್ ಮಾಡಿ (Paste)",
+      pasteShotBtn: "ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಪೇಸ್ಟ್ ಮಾಡಿ",
+      uploadShotBtn: "ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ",
+      screenshotAttachedTitle: "ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಸೇರಿಸಲಾಗಿದೆ — ಪರಿಶೀಲಿಸಲು ಸಿದ್ಧ!",
+      removeShotBtn: "ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ತೆಗೆಯಿರಿ",
+      extractedTextTitle: "📷 ನಿಮ್ಮ ಸ್ಕ್ರೀನ್‌ಶಾಟ್‌ನಿಂದ ಓದಿದ ಪಠ್ಯ",
+      screenshotPastedOk: "ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಸೇರಿಸಲಾಗಿದೆ! ಈಗ ಕೆಳಗಿನ ಕೆಂಪು ಬಟನ್ ಒತ್ತಿ ಪರಿಶೀಲಿಸಿ.",
+      screenshotPasteGuide: "ಕಾಪಿ ಮಾಡಿದ ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಹಾಕಲು Ctrl+V ಒತ್ತಿ, ಅಥವಾ 'ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ' ಒತ್ತಿ.",
+      screenshotInvalidType: "ದಯವಿಟ್ಟು PNG, JPG, WEBP ಅಥವಾ GIF ಚಿತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
       voiceBtn: "ಮಾತನಾಡಿ ಹೇಳಿ",
       voiceListening: "ಕೇಳಿಸಿಕೊಳ್ಳುತ್ತಿದೆ... ಈಗ ಮಾತನಾಡಿ",
       clearBtn: "ಅಳಿಸಿ (Clear)",
@@ -104,6 +120,14 @@
       step1Helper:
         "Nimge SMS athava WhatsApp nalli link click madalu, bill kattalu athava OTP keluva message bandideya? Kelage paste madi check madi.",
       pasteBtn: "Paste Madi",
+      pasteShotBtn: "Paste Screenshot",
+      uploadShotBtn: "Upload Screenshot",
+      screenshotAttachedTitle: "Screenshot attach aagide — check madalu ready!",
+      removeShotBtn: "Screenshot Tegeyiri",
+      extractedTextTitle: "📷 Screenshot Inda Odida Text",
+      screenshotPastedOk: "Screenshot add aagide! Eega kelagina red button ottiri.",
+      screenshotPasteGuide: "Copy madida screenshot hakalu Ctrl+V ottiri, athava 'Upload Screenshot' ottiri.",
+      screenshotInvalidType: "Dayavittu PNG, JPG, WEBP athava GIF photo select madi.",
       voiceBtn: "Maatadi Heli",
       voiceListening: "Keluttide... Eega maatadi",
       clearBtn: "Clear Madi",
@@ -155,11 +179,22 @@
     voices: [],
     currentUtterance: null,
     speechWatchdog: null,
+    screenshotBase64: "",
+    screenshotMime: "",
+    screenshotName: "",
   };
 
   // DOM Elements
+  const inputCard = document.querySelector(".input-card");
   const messageInput = document.getElementById("message-input");
   const pasteBtn = document.getElementById("paste-btn");
+  const pasteShotBtn = document.getElementById("paste-shot-btn");
+  const uploadShotBtn = document.getElementById("upload-shot-btn");
+  const screenshotInput = document.getElementById("screenshot-input");
+  const screenshotPreviewBox = document.getElementById("screenshot-preview-box");
+  const screenshotPreviewImg = document.getElementById("screenshot-preview-img");
+  const screenshotMetaText = document.getElementById("screenshot-meta-text");
+  const removeShotBtn = document.getElementById("remove-shot-btn");
   const voiceBtn = document.getElementById("voice-btn");
   const clearBtn = document.getElementById("clear-btn");
   const analyzeBtn = document.getElementById("analyze-btn");
@@ -183,6 +218,8 @@
   const reasonsList = document.getElementById("reasons-list");
   const nextStepsList = document.getElementById("next-steps-list");
   const highlightedBox = document.getElementById("highlighted-box");
+  const extractedTextBox = document.getElementById("extracted-text-box");
+  const extractedTextContent = document.getElementById("extracted-text-content");
   const highlightedMessage = document.getElementById("highlighted-message");
   const highlightExplanationsWrap = document.getElementById("highlight-explanations-wrap");
   const highlightExplanations = document.getElementById("highlight-explanations");
@@ -356,9 +393,20 @@
       nextStepsList.appendChild(li);
     });
 
-    if (data.highlights && data.highlights.length > 0) {
+    if (extractedTextBox && extractedTextContent) {
+      if (data.extracted_text) {
+        extractedTextBox.hidden = false;
+        extractedTextContent.textContent = data.extracted_text;
+      } else {
+        extractedTextBox.hidden = true;
+        extractedTextContent.textContent = "";
+      }
+    }
+
+    const displaySourceText = originalMessage || data.extracted_text || "";
+    if (data.highlights && data.highlights.length > 0 && displaySourceText) {
       highlightedBox.hidden = false;
-      highlightedMessage.innerHTML = highlightTerms(originalMessage, data.highlights);
+      highlightedMessage.innerHTML = highlightTerms(displaySourceText, data.highlights);
 
       const details = data.highlight_details || [];
       highlightExplanations.innerHTML = "";
@@ -437,12 +485,102 @@
     });
   }
 
+  function clearScreenshot() {
+    state.screenshotBase64 = "";
+    state.screenshotMime = "";
+    state.screenshotName = "";
+    if (screenshotPreviewBox) screenshotPreviewBox.hidden = true;
+    if (screenshotPreviewImg) screenshotPreviewImg.src = "";
+    if (screenshotMetaText) screenshotMetaText.textContent = "";
+    if (screenshotInput) screenshotInput.value = "";
+  }
+
+  function compressImageIfNeeded(file) {
+    return new Promise((resolve, reject) => {
+      const allowed = ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif"];
+      if (!file || !allowed.includes((file.type || "").toLowerCase())) {
+        reject(new Error(t("screenshotInvalidType")));
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error(t("screenshotInvalidType")));
+      reader.onload = () => {
+        const dataUrl = String(reader.result || "");
+        // Keep GIFs or small PNG/JPEG images untouched; resize large screenshots for speed
+        if (file.type === "image/gif" || file.size <= 900 * 1024) {
+          const commaIdx = dataUrl.indexOf(",");
+          resolve({
+            dataUrl,
+            base64: commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl,
+            mime: file.type === "image/jpg" ? "image/jpeg" : file.type,
+          });
+          return;
+        }
+
+        const img = new Image();
+        img.onerror = () => {
+          const commaIdx = dataUrl.indexOf(",");
+          resolve({
+            dataUrl,
+            base64: commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl,
+            mime: file.type === "image/jpg" ? "image/jpeg" : file.type,
+          });
+        };
+        img.onload = () => {
+          const maxDim = 1400;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            const scale = Math.min(maxDim / width, maxDim / height);
+            width = Math.round(width * scale);
+            height = Math.round(height * scale);
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+          const outMime = "image/jpeg";
+          const outUrl = canvas.toDataURL(outMime, 0.88);
+          const commaIdx = outUrl.indexOf(",");
+          resolve({
+            dataUrl: outUrl,
+            base64: outUrl.slice(commaIdx + 1),
+            mime: outMime,
+          });
+        };
+        img.src = dataUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function attachScreenshotFile(file) {
+    showNotice("");
+    try {
+      const processed = await compressImageIfNeeded(file);
+      state.screenshotBase64 = processed.base64;
+      state.screenshotMime = processed.mime;
+      state.screenshotName = file.name || "pasted-screenshot.png";
+      if (screenshotPreviewImg) screenshotPreviewImg.src = processed.dataUrl;
+      if (screenshotMetaText) {
+        const kb = Math.max(1, Math.round((processed.base64.length * 0.75) / 1024));
+        screenshotMetaText.textContent = `${state.screenshotName} (${kb} KB)`;
+      }
+      if (screenshotPreviewBox) screenshotPreviewBox.hidden = false;
+      showNotice(t("screenshotPastedOk"));
+    } catch (err) {
+      showNotice((err && err.message) || t("screenshotInvalidType"));
+    }
+  }
+
   async function analyzeCurrentMessage() {
     const text = messageInput.value.trim();
+    const hasScreenshot = Boolean(state.screenshotBase64);
     showNotice("");
     stopSpeaking();
 
-    if (!text) {
+    if (!text && !hasScreenshot) {
       showNotice(t("emptyMessageError"));
       messageInput.focus();
       return;
@@ -454,18 +592,28 @@
 
     try {
       const useAi = useAiCheckbox ? useAiCheckbox.checked : true;
+      const requestBody = { message: text, ui_lang: state.lang, use_ai: useAi };
+      if (hasScreenshot) {
+        requestBody.image_base64 = state.screenshotBase64;
+        requestBody.image_mime_type = state.screenshotMime;
+      }
       const resp = await fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, ui_lang: state.lang, use_ai: useAi }),
+        body: JSON.stringify(requestBody),
       });
       const data = await resp.json();
       if (!resp.ok) {
         showNotice(data.error || t("serverError"));
         return;
       }
-      renderResult(data, text);
-      saveHistory(text, data);
+      const displayMsg = data.extracted_text
+        ? (text ? `${text}\n\n${data.extracted_text}` : data.extracted_text)
+        : text;
+      renderResult(data, displayMsg);
+      if (displayMsg) {
+        saveHistory(displayMsg, data);
+      }
     } catch (_err) {
       showNotice(t("serverError"));
     } finally {
@@ -760,6 +908,7 @@
 
   clearBtn.addEventListener("click", () => {
     messageInput.value = "";
+    clearScreenshot();
     showNotice("");
     stopSpeaking();
     resultSection.hidden = true;
@@ -767,6 +916,81 @@
     state.lastResult = null;
     messageInput.focus();
   });
+
+  if (uploadShotBtn && screenshotInput) {
+    uploadShotBtn.addEventListener("click", () => screenshotInput.click());
+    screenshotInput.addEventListener("change", () => {
+      if (screenshotInput.files && screenshotInput.files[0]) {
+        attachScreenshotFile(screenshotInput.files[0]);
+      }
+    });
+  }
+
+  if (removeShotBtn) {
+    removeShotBtn.addEventListener("click", () => {
+      clearScreenshot();
+      showNotice("");
+    });
+  }
+
+  if (pasteShotBtn) {
+    pasteShotBtn.addEventListener("click", async () => {
+      showNotice("");
+      try {
+        if (navigator.clipboard && navigator.clipboard.read) {
+          const items = await navigator.clipboard.read();
+          for (const item of items) {
+            const imgType = item.types.find((tp) => tp.startsWith("image/"));
+            if (imgType) {
+              const blob = await item.getType(imgType);
+              const ext = imgType.split("/")[1] || "png";
+              const file = new File([blob], `clipboard-screenshot.${ext}`, { type: imgType });
+              await attachScreenshotFile(file);
+              return;
+            }
+          }
+        }
+        showNotice(t("screenshotPasteGuide"));
+      } catch (_err) {
+        showNotice(t("screenshotPasteGuide"));
+      }
+    });
+  }
+
+  // Allow Ctrl+V image pasting anywhere on the page
+  document.addEventListener("paste", (event) => {
+    const items = event.clipboardData && event.clipboardData.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.type && item.type.startsWith("image/")) {
+        const file = item.getAsFile();
+        if (file) {
+          event.preventDefault();
+          attachScreenshotFile(file);
+          return;
+        }
+      }
+    }
+  });
+
+  // Allow dragging and dropping a screenshot onto the input card
+  if (inputCard) {
+    inputCard.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      inputCard.classList.add("drag-over");
+    });
+    inputCard.addEventListener("dragleave", () => {
+      inputCard.classList.remove("drag-over");
+    });
+    inputCard.addEventListener("drop", (event) => {
+      event.preventDefault();
+      inputCard.classList.remove("drag-over");
+      const files = event.dataTransfer && event.dataTransfer.files;
+      if (files && files[0]) {
+        attachScreenshotFile(files[0]);
+      }
+    });
+  }
 
   analyzeBtn.addEventListener("click", analyzeCurrentMessage);
   speakVerdictBtn.addEventListener("click", speakVerdict);
