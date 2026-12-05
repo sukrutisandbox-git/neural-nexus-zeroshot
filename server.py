@@ -6,8 +6,6 @@ Zero third-party dependencies — runs with standard Python 3.
 
 from __future__ import annotations
 
-import base64
-import binascii
 import json
 import mimetypes
 import os
@@ -27,20 +25,19 @@ if (HERE / "index.html").exists() and (HERE / "analyzer.py").exists():
     BASE_DIR = HERE
     if str(BASE_DIR) not in sys.path:
         sys.path.insert(0, str(BASE_DIR))
-    from analyzer import analyze_message, build_verdict_bundle, merge_ai_assessment  # noqa: E402
+    from analyzer import analyze_message, merge_ai_assessment  # noqa: E402
     from samples import SAMPLE_MESSAGES  # noqa: E402
     FRONTEND_DIR = HERE
 else:
     BASE_DIR = HERE.parent
     if str(BASE_DIR) not in sys.path:
         sys.path.insert(0, str(BASE_DIR))
-    from backend.analyzer import analyze_message, build_verdict_bundle, merge_ai_assessment  # noqa: E402
+    from backend.analyzer import analyze_message, merge_ai_assessment  # noqa: E402
     from backend.samples import SAMPLE_MESSAGES  # noqa: E402
     FRONTEND_DIR = BASE_DIR / "frontend"
 
 ALLOWED_STATIC_FILES = {"index.html", "styles.css", "app.js"}
-ALLOWED_IMAGE_MIMES = {"image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif"}
-MAX_REQUEST_BYTES = 6 * 1024 * 1024  # 6 MB limit (supports pasted/uploaded screenshots)
+MAX_REQUEST_BYTES = 32 * 1024  # 32 KB limit per message payload
 
 
 def get_ai_provider_config() -> dict[str, str] | None:
@@ -194,137 +191,6 @@ def run_ai_api_analysis(message: str, heuristic_result: dict[str, Any]) -> dict[
         return None
 
 
-def _clean_image_payload(image_base64: str, image_mime: str) -> tuple[str, str]:
-    """Validate and normalize base64 screenshot data and MIME type."""
-    raw_b64 = (image_base64 or "").strip()
-    mime = (image_mime or "").strip().lower()
-    if raw_b64.startswith("data:") and ";base64," in raw_b64:
-        header, raw_b64 = raw_b64.split(";base64,", 1)
-        if not mime:
-            mime = header[5:].split(";", 1)[0].strip().lower()
-
-    if mime == "image/jpg":
-        mime = "image/jpeg"
-    if mime not in ALLOWED_IMAGE_MIMES:
-        raise ValueError("Unsupported screenshot format. Please use PNG, JPG, WEBP, or GIF.")
-
-    compact_b64 = "".join(raw_b64.split())
-    if not compact_b64:
-        raise ValueError("Screenshot image data is empty.")
-
-    try:
-        decoded = base64.b64decode(compact_b64, validate=True)
-    except (binascii.Error, ValueError) as exc:
-        raise ValueError("Invalid screenshot image encoding.") from exc
-
-    if len(decoded) > 4 * 1024 * 1024:
-        raise ValueError("Screenshot is too large (max 4 MB).")
-
-    return base64.b64encode(decoded).decode("ascii"), mime
-
-
-def run_ai_image_analysis(
-    image_base64: str,
-    image_mime: str,
-    optional_text: str = "",
-) -> dict[str, Any] | None:
-    """
-    Use multimodal AI Vision (Gemini / OpenAI / Groq Vision) to read text from a
-    pasted/uploaded screenshot and assess phishing/scam risk.
-    """
-    cfg = get_ai_provider_config()
-    if not cfg:
-        return None
-
-    prompt = (
-        "You are NammaShield's cybersecurity AI helping protect elderly users in Karnataka from SMS/WhatsApp/email scams.\n"
-        "Carefully read ALL text visible inside this screenshot (including Kannada script, Kanglish, English, Hindi, "
-        "links/URLs, phone numbers, QR prompts, and fake bank/government logos).\n"
-        + (f"User also typed: {optional_text[:500]}\n" if optional_text.strip() else "")
-        + "Return ONLY valid JSON with these exact keys:\n"
-        "{\n"
-        '  "extracted_text": "<exact text transcribed from the screenshot>",\n'
-        '  "ai_risk_score": <integer 0-100>,\n'
-        '  "intent": "<short 2-5 word label, e.g. Fake Bank Credit Scam or Safe Family Message>",\n'
-        '  "reasoning_en": "<1-2 simple sentences for an elderly user>",\n'
-        '  "reasoning_kn": "<1-2 simple Kannada sentences>",\n'
-        '  "reasoning_kanglish": "<1-2 simple Kanglish sentences>",\n'
-        '  "extra_red_flags": [{"en": "...", "kn": "...", "kanglish": "..."}]\n'
-        "}"
-    )
-
-    try:
-        if cfg["kind"] == "gemini":
-            endpoint = (
-                f"https://generativelanguage.googleapis.com/v1beta/models/"
-                f"{cfg['model']}:generateContent?key={cfg['api_key']}"
-            )
-            payload = json.dumps({
-                "contents": [{
-                    "parts": [
-                        {"text": prompt},
-                        {"inlineData": {"mimeType": image_mime, "data": image_base64}},
-                    ]
-                }],
-                "generationConfig": {
-                    "temperature": 0.1,
-                    "responseMimeType": "application/json",
-                },
-            }).encode("utf-8")
-            req = urllib.request.Request(
-                endpoint,
-                data=payload,
-                headers={"Content-Type": "application/json"},
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                body = json.loads(resp.read().decode("utf-8"))
-            raw_text = body["candidates"][0]["content"]["parts"][0]["text"]
-            used_model = cfg["model"]
-        else:
-            used_model = (
-                os.environ.get("GROQ_VISION_MODEL", "meta-llama/llama-4-scout-17b-16e-instruct").strip()
-                if cfg["provider"] == "Groq"
-                else cfg["model"]
-            )
-            payload = json.dumps({
-                "model": used_model,
-                "temperature": 0.1,
-                "response_format": {"type": "json_object"},
-                "messages": [
-                    {"role": "system", "content": "Return strict JSON only."},
-                    {
-                        "role": "user",
-                        "content": [
-                            {"type": "text", "text": prompt},
-                            {"type": "image_url", "image_url": {"url": f"data:{image_mime};base64,{image_base64}"}},
-                        ],
-                    },
-                ],
-            }).encode("utf-8")
-            req = urllib.request.Request(
-                cfg["base_url"],
-                data=payload,
-                headers={
-                    "Content-Type": "application/json",
-                    "Authorization": f"Bearer {cfg['api_key']}",
-                },
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                body = json.loads(resp.read().decode("utf-8"))
-            raw_text = body["choices"][0]["message"]["content"]
-
-        parsed = _extract_json_object(raw_text)
-        if not parsed:
-            return None
-        parsed["provider"] = cfg["provider"]
-        parsed["model"] = used_model
-        return parsed
-    except (urllib.error.URLError, KeyError, IndexError, TimeoutError, ValueError, OSError):
-        return None
-
-
 class PhishingAnalyzerHandler(BaseHTTPRequestHandler):
     server_version = "NammaShield/1.0"
 
@@ -438,88 +304,21 @@ class PhishingAnalyzerHandler(BaseHTTPRequestHandler):
             return
 
         message = payload.get("message", "")
-        image_base64 = payload.get("image_base64", "")
-        image_mime = payload.get("image_mime_type", "")
         ui_lang = str(payload.get("ui_lang", "en"))
         use_ai = bool(payload.get("use_ai", True))
 
-        has_text = isinstance(message, str) and bool(message.strip())
-        has_image = isinstance(image_base64, str) and bool(image_base64.strip())
-
-        if not has_text and not has_image:
+        if not isinstance(message, str) or not message.strip():
             self._send_json(
                 HTTPStatus.BAD_REQUEST,
                 {
-                    "error": "Please enter a message or paste/upload a screenshot to check.",
-                    "error_kn": "ದಯವಿಟ್ಟು ಸಂದೇಶವನ್ನು ಹಾಕಿ ಅಥವಾ ಸ್ಕ್ರೀನ್‌ಶಾಟ್ (Screenshot) ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.",
-                    "error_kanglish": "Dayavittu message type madi athava screenshot paste/upload madi.",
+                    "error": "Please enter or paste a message to check.",
+                    "error_kn": "ದಯವಿಟ್ಟು ಪರಿಶೀಲಿಸಲು ಸಂದೇಶವನ್ನು ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಪೇಸ್ಟ್ ಮಾಡಿ.",
+                    "error_kanglish": "Dayavittu check madalu message type athava paste madi.",
                 },
             )
             return
 
-        if has_image:
-            try:
-                clean_b64, clean_mime = _clean_image_payload(image_base64, str(image_mime))
-            except ValueError as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
-                return
-
-            if not get_ai_provider_config():
-                self._send_json(
-                    HTTPStatus.BAD_REQUEST,
-                    {
-                        "error": "Screenshot scanning needs a Gemini or OpenAI API key configured on the server. Or paste the message text directly.",
-                        "error_kn": "ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಓದಲು ಸರ್ವರ್‌ನಲ್ಲಿ Gemini API Key ಬೇಕಾಗುತ್ತದೆ. ಅಥವಾ ಸಂದೇಶದ ಪಠ್ಯವನ್ನು ನೇರವಾಗಿ ಪೇಸ್ಟ್ ಮಾಡಿ.",
-                        "error_kanglish": "Screenshot scan madalu server nalli Gemini API Key beku. Athava text na direct paste madi.",
-                    },
-                )
-                return
-
-            vision_data = run_ai_image_analysis(clean_b64, clean_mime, optional_text=message if has_text else "")
-            if not vision_data:
-                self._send_json(
-                    HTTPStatus.BAD_GATEWAY,
-                    {
-                        "error": "Could not read the screenshot right now. Please try a clearer image or paste the message text.",
-                        "error_kn": "ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಓದಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ಪಷ್ಟವಾದ ಚಿತ್ರ ಹಾಕಿ ಅಥವಾ ಪಠ್ಯವನ್ನು ಪೇಸ್ಟ್ ಮಾಡಿ.",
-                        "error_kanglish": "Screenshot odalu aaglilla. Clear image haki athava text paste madi.",
-                    },
-                )
-                return
-
-            extracted_text = str(vision_data.get("extracted_text", "")).strip()
-            combined_parts = [p for p in (message.strip() if has_text else "", extracted_text) if p]
-            combined_text = "\n".join(combined_parts)
-
-            if combined_text:
-                base_result = analyze_message(combined_text, ui_lang=ui_lang)
-            else:
-                risk_level, verdict, summary, next_steps = build_verdict_bundle(0)
-                base_result = {
-                    "risk_score": 0,
-                    "rule_score": 0,
-                    "analysis_mode": "rules_only",
-                    "risk_level": risk_level,
-                    "detected_languages": ["Screenshot"],
-                    "verdict": verdict,
-                    "summary": summary,
-                    "reasons": [],
-                    "highlights": [],
-                    "highlight_details": [],
-                    "urls_found": [],
-                    "suspicious_urls": [],
-                    "next_steps": next_steps,
-                    "ui_lang": ui_lang if ui_lang in ("en", "kn", "kanglish") else "en",
-                }
-
-            result = merge_ai_assessment(base_result, vision_data)
-            result["extracted_text"] = extracted_text
-            result["input_type"] = "text_and_screenshot" if has_text else "screenshot"
-            self._send_json(HTTPStatus.OK, result)
-            return
-
         result = analyze_message(message, ui_lang=ui_lang)
-        result["input_type"] = "text"
         if use_ai:
             ai_data = run_ai_api_analysis(message, result)
             if ai_data:

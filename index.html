@@ -69,22 +69,6 @@
           <span data-i18n="pasteBtn">Paste Message</span>
         </button>
 
-        <button type="button" id="paste-shot-btn" class="btn btn-secondary">
-          <span aria-hidden="true">🖼️</span>
-          <span data-i18n="pasteShotBtn">Paste Screenshot</span>
-        </button>
-
-        <button type="button" id="upload-shot-btn" class="btn btn-secondary">
-          <span aria-hidden="true">📷</span>
-          <span data-i18n="uploadShotBtn">Upload Screenshot</span>
-        </button>
-        <input
-          type="file"
-          id="screenshot-input"
-          accept="image/png,image/jpeg,image/webp,image/gif"
-          hidden
-        />
-
         <button type="button" id="voice-btn" class="btn btn-secondary" hidden>
           <span aria-hidden="true">🎤</span>
           <span data-i18n="voiceBtn">Speak Message</span>
@@ -102,18 +86,6 @@
         rows="5"
         placeholder="Example: ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ಖಾತೆ ಬ್ಲಾಕ್ ಆಗಿದೆ... or Nimma BESCOM bill katilla..."
       ></textarea>
-
-      <div id="screenshot-preview-box" class="screenshot-preview-box" hidden>
-        <img id="screenshot-preview-img" class="screenshot-preview-img" alt="Attached message screenshot" />
-        <div class="screenshot-preview-info">
-          <strong data-i18n="screenshotAttachedTitle">Screenshot attached!</strong>
-          <span id="screenshot-meta-text" class="screenshot-meta-text"></span>
-          <button type="button" id="remove-shot-btn" class="btn btn-outline btn-small">
-            <span aria-hidden="true">✖</span>
-            <span data-i18n="removeShotBtn">Remove Screenshot</span>
-          </button>
-        </div>
-      </div>
 
       <div id="status-banner" class="inline-notice" role="status" aria-live="polite" hidden></div>
 
@@ -191,11 +163,6 @@
           <h3 data-i18n="nextStepsTitle">What you should do now</h3>
           <ol id="next-steps-list" class="steps-list"></ol>
         </div>
-      </div>
-
-      <div id="extracted-text-box" class="subcard extracted-text-box" hidden>
-        <h3 data-i18n="extractedTextTitle">📷 Text Read From Your Screenshot</h3>
-        <pre id="extracted-text-content" class="extracted-text-content"></pre>
       </div>
 
       <div id="highlighted-box" class="subcard highlighted-box" hidden>
