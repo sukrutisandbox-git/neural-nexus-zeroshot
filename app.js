@@ -39,6 +39,8 @@
       clearHistoryBtn: "Clear History",
       footerNote:
         "NammaShield checks messages for common scam signs. When in doubt, always ask a trusted family member or visit your bank branch.",
+      footerCredit:
+        "AI Deep Check powered by Google Gemini API (gemini-2.5-flash) & NammaShield Multilingual Rule Engine.",
       emptyMessageError: "Please paste or type a message first, or tap one of the sample messages below.",
       pasteFailedError:
         "Could not paste automatically. Please long-press inside the white box and tap 'Paste'.",
@@ -83,6 +85,8 @@
       clearHistoryBtn: "ಇತಿಹಾಸ ಅಳಿಸಿ",
       footerNote:
         "ನಮ್ಮ ಶೀಲ್ಡ್ (NammaShield) ಸಂದೇಶದಲ್ಲಿರುವ ವಂಚನೆಯ ಲಕ್ಷಣಗಳನ್ನು ತೋರಿಸುತ್ತದೆ. ಅನುಮಾನವಿದ್ದರೆ ಯಾವಾಗಲೂ ಮನೆಯವರನ್ನು ಅಥವಾ ಬ್ಯಾಂಕ್ ಸಿಬ್ಬಂದಿಯನ್ನು ಕೇಳಿ.",
+      footerCredit:
+        "Google Gemini API (gemini-2.5-flash) ಮತ್ತು ನಮ್ಮ ಶೀಲ್ಡ್ (NammaShield) ಬಹುಭಾಷಾ ಸುರಕ್ಷತಾ ಎಂಜಿನ್‌ನಿಂದ ಚಾಲಿತ.",
       emptyMessageError:
         "ದಯವಿಟ್ಟು ಮೊದಲು ಸಂದೇಶವನ್ನು ಇಲ್ಲಿ ಹಾಕಿ, ಅಥವಾ ಕೆಳಗಿನ ಉದಾಹರಣೆಗಳಲ್ಲಿ ಒಂದನ್ನು ಒತ್ತಿ.",
       pasteFailedError:
@@ -128,6 +132,8 @@
       clearHistoryBtn: "History Clear Madi",
       footerNote:
         "NammaShield scam signs check madutte. Doubt iddare yavagalu maneyavarannu athava bank branch nalli keli.",
+      footerCredit:
+        "AI Deep Check powered by Google Gemini API (gemini-2.5-flash) & NammaShield Multilingual Rule Engine.",
       emptyMessageError:
         "Dayavittu modalu message illi paste madi, athava kelagina sample button ottiri.",
       pasteFailedError:

@@ -256,3 +256,11 @@ Because `server.py` reads `HOST` and `PORT` from environment variables and needs
 - **Browser shows old UI after editing files**: Hard-refresh with `Ctrl + Shift + R` (Windows) or `Cmd + Shift + R` (macOS).
 - **Read Aloud in Kannada falls back to Kanglish/English**: Your OS/browser may not have a local Kannada voice installed. You can install the **Kannada Speech** pack in Windows (`Settings → Time & language → Speech`) or use Microsoft Edge / Chrome online voices; otherwise NammaShield automatically speaks the Kanglish warning in an Indian-toned voice so you still hear the alert.
 - **Paste button asks for permission**: Click **Allow** when your browser asks for clipboard access, or simply click inside the text box and press `Ctrl + V` / long-press → **Paste**.
+
+---
+
+## Credits & Acknowledgments
+
+- **AI Analysis Layer**: Powered by **Google Gemini API** (`gemini-2.5-flash` via Google AI Studio), with optional support for Groq (`llama-3.3-70b-versatile`) and OpenAI-compatible APIs.
+- **Typography**: `Plus Jakarta Sans` and `Noto Sans Kannada` (Google Fonts).
+- **Cyber Safety Helpline Reference**: National Cyber Crime Helpline **1930** (`cybercrime.gov.in`).
