@@ -42,3 +42,31 @@ HINGLISH_MARKER_WORDS = {
     "inaam", "jeeta", "bataye", "batao", "bhejo", "paise", "kripya", "jaldi",
     "khulega", "rupay", "laakh", "karod",
 }
+
+def normalize_kanglish(text: str) -> str:
+    """
+    Normalize common Romanized Kannada / Hinglish spelling variations
+    so variants like 'maadi'/'madi', 'khaate'/'khate', 'aagide'/'agide',
+    'takshana'/'taksana', 'koodale'/'kudale' match reliably.
+    """
+    lowered = text.lower()
+    # Collapse repeated vowels often used in Romanized Indian languages
+    normalized = re.sub(r"aa+", "a", lowered)
+    normalized = re.sub(r"ee+", "i", normalized)
+    normalized = re.sub(r"oo+", "u", normalized)
+    # Normalize aspirated consonants to base forms for fuzzy matching
+    replacements = [
+        ("kh", "k"),
+        ("gh", "g"),
+        ("chh", "ch"),
+        ("jh", "j"),
+        ("th", "t"),
+        ("dh", "d"),
+        ("ph", "p"),
+        ("bh", "b"),
+        ("sh", "s"),
+        ("zh", "s"),
+    ]
+    for src, dst in replacements:
+        normalized = normalized.replace(src, dst)
+    return normalized
