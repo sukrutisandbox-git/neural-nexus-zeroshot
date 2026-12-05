@@ -206,22 +206,27 @@ SIGNAL_RULES: tuple[SignalRule, ...] = (
         title_kanglish="Police case, digital arrest athava customs parcel hesaralli bedarike",
         use_normalized_latin=True,
     ),
-    # 6. Lottery / Cashback / Free Prize / Government Scheme Lure
+    # 6. Lottery / Cashback / Free Prize / Claim Credited Money Lure
     SignalRule(
         rule_id="reward_lottery_lure",
         category="financial_lure",
-        weight=22,
+        weight=26,
         patterns=(
-            r"\b(congratulations|you\s*(have\s*)?won|lottery|jackpot|lucky\s*winner|prize\s*money|cashback|claim\s*(your\s*)?(reward|prize|bonus|refund)|free\s*recharge|unclaimed\s*amount)\b",
+            r"\b(congratulations|you\s*(have\s*)?won|lottery|jackpot|lucky\s*winner|prize\s*money|cashback|free\s*recharge|unclaimed\s*amount)\b",
+            r"\b(claim\s*(this|the|your)?\s*(money|amount|cash|funds|payment|credit|reward|prize|bonus|refund|rs\.?|inr))\b",
+            r"\b(credited|deposited|received)\b.{0,80}\b(claim|accept|receive|collect)\b",
             r"(ಅಭಿನಂದನೆಗಳು|ಲಾಟರಿ|ಬಹುಮಾನ|ಗೆದ್ದಿದ್ದೀರಿ|ಕ್ಯಾಶ್‌ಬ್ಯಾಕ್|ಕ್ಯಾಶ್ಬ್ಯಾಕ್|ರಿವಾರ್ಡ್|ಉಚಿತ\s*ರೀಚಾರ್ಜ್|ಹಣ\s*ಪಡೆಯಿರಿ|ಲಕ್ಷ\s*ರೂಪಾಯಿ|ಕೋಟಿ)",
+            r"(ಜಮಾ\s*ಆಗಿದೆ|ಹಣ\s*ಬಂದಿದೆ).{0,70}(ಕ್ಲಿಕ್|ಲಿಂಕ್|ಪಡೆಯಲು|ಪಡೆಯಿರಿ|ಸ್ವೀಕರಿಸಿ)",
+            r"(ಈ\s*ಹಣ\s*(ಪಡೆಯಲು|ಸ್ವೀಕರಿಸಲು)|ಹಣ\s*ಕ್ಲೈಮ್)",
             r"(ಗೃಹಲಕ್ಷ್ಮಿ|ಪಿಎಂ\s*ಕಿಸಾನ್|ರೇಷನ್\s*ಕಾರ್ಡ್|ಸಬ್ಸಿಡಿ|ಪಿಂಚಣಿ).{0,40}(ಲಿಂಕ್|ಕ್ಲಿಕ್|ಹಣ\s*ಪಡೆಯಿರಿ|ಅಪ್ಲೈ)",
             r"\b(latari|lottery|bahumana|inam|gelidira|gedidira|kasbak|cashback|riward|reward|pri\s*ricarj|free\s*recharge)\b",
-            r"\b(laksa|laksha|koti|rupayi|hana|dudu)\s*(gelidira|sikide|bandide|padeiri)\b",
-            r"(लॉटरी|इनाम|जीता\s*है|कैशबैक)",
+            r"\b(laksa|laksha|koti|rupayi|hana|dudu)\s*(gelidira|sikide|bandide|padeiri|padeyalu|togoloke)\b",
+            r"\b(kredit|credit)\s*(agide|aagide)\b.{0,70}\b(klik|click|link|padeiri|padeyalu|klem|claim)\b",
+            r"(लॉटरी|इनाम|जीता\s*है|कैशबैक|पैसे\s*(पाने|क्लेम))",
         ),
-        title_en="Promises unexpected lottery, prize, cashback, or free money",
-        title_kn="ಲಾಟರಿ, ಬಹುಮಾನ, ಕ್ಯಾಶ್‌ಬ್ಯಾಕ್ ಅಥವಾ ಉಚಿತ ಹಣದ ಆಸೆ ತೋರಿಸುತ್ತಿದೆ",
-        title_kanglish="Lottery, bahumana, cashback athava free hana barutte anta aase torisuttide",
+        title_en="Asks you to claim money, prize, cashback, or credited funds",
+        title_kn="ಹಣ ಪಡೆಯಲು (Claim), ಲಾಟರಿ ಅಥವಾ ಕ್ಯಾಶ್‌ಬ್ಯಾಕ್ ಆಸೆ ತೋರಿಸುತ್ತಿದೆ",
+        title_kanglish="Hana claim madalu, lottery athava cashback aase torisuttide",
         use_normalized_latin=True,
     ),
     # 7. Remote Access / Screen Sharing Apps & APK Installs
@@ -245,9 +250,9 @@ SIGNAL_RULES: tuple[SignalRule, ...] = (
     SignalRule(
         rule_id="action_trap",
         category="action_trap",
-        weight=16,
+        weight=25,
         patterns=(
-            r"\b(click\s*(here|below|the\s*link|now)|tap\s*(the\s*)?link|scan\s*(the\s*)?qr\s*(code)?\s*(to\s*receive|for\s*money)|pay\s*(rs\.?|inr|₹)?\s*\d+\s*to\s*(receive|claim|verify))\b",
+            r"\b(click\s*(here|below|the\s*link(\s*below)?|below\s*link|this\s*link|now)|tap\s*(the\s*)?link(\s*below)?|open\s*(the\s*)?link(\s*below)?|scan\s*(the\s*)?qr\s*(code)?\s*(to\s*receive|for\s*money)|pay\s*(rs\.?|inr|₹)?\s*\d+\s*to\s*(receive|claim|verify))\b",
             r"\b(call\s*(immediately|now|this\s*number|customer\s*care)|whatsapp\s*(on|this)\s*number)\b",
             r"(ಲಿಂಕ್\s*(ಕ್ಲಿಕ್|ಒತ್ತಿ|ತೆರೆಯಿರಿ)|ಕೆಳಗಿನ\s*ಲಿಂಕ್|ಕ್ಯೂಆರ್\s*ಕೋಡ್\s*ಸ್ಕ್ಯಾನ್|ಈ\s*ನಂಬರ್‌ಗೆ\s*(ಕರೆ|ಕಾಲ್)\s*ಮಾಡಿ)",
             r"\b(link\s*(klik|click|otiri|ottiri|pres|press)\s*(madi|madri)?|kelagina\s*link|i\s*nambar|number\s*ge\s*(kal|call)\s*madi)\b",
@@ -255,6 +260,22 @@ SIGNAL_RULES: tuple[SignalRule, ...] = (
         title_en="Pushes you to click a link, scan a QR code, or call an unknown number",
         title_kn="ಲಿಂಕ್ ಕ್ಲಿಕ್ ಮಾಡಲು, QR ಸ್ಕ್ಯಾನ್ ಮಾಡಲು ಅಥವಾ ಅಪರಿಚಿತ ನಂಬರ್‌ಗೆ ಕರೆ ಮಾಡಲು ಒತ್ತಾಯಿಸುತ್ತಿದೆ",
         title_kanglish="Link click madalu, QR scan madalu athava unknown number ge call madalu heluttide",
+        use_normalized_latin=True,
+    ),
+    # 9. Bank / Account Mention Combined with Action or Money Claim
+    SignalRule(
+        rule_id="bank_money_action_impersonation",
+        category="impersonation",
+        weight=22,
+        patterns=(
+            r"\b(sbi|hdfc|icici|axis|canara|kotak|pnb|rbi|paytm|phonepe|gpay|google\s*pay|upi|a/c|account)\b.{0,120}\b(click|tap|claim|verify|link\s*below|update\s*now)\b",
+            r"\b(dear\s*(sir|madam|customer|user))\b.{0,80}\b(a/c|account|credited|debited|bank|kyc)\b.{0,80}\b(click|link|claim|verify)\b",
+            r"(ಎಸ್‌ಬಿಐ|ಬ್ಯಾಂಕ್|ಖಾತೆ|ಯುಪಿಐ|ಫೋನ್‌ಪೇ|ಗೂಗಲ್\s*ಪೇ|ಪೇಟಿಎಂ).{0,100}(ಲಿಂಕ್\s*(ಕ್ಲಿಕ್|ಒತ್ತಿ)|ಕೆಳಗಿನ\s*ಲಿಂಕ್|ಕ್ಲೈಮ್|ಪಡೆಯಲು\s*ಕ್ಲಿಕ್)",
+            r"\b(sbi|bank|kate|account|upi|phonepe|gpay|paytm)\b.{0,100}\b(link\s*(klik|click|otiri)|kelagina\s*link|klem|claim)\b",
+        ),
+        title_en="Mentions your bank or account while asking you to click a link or claim money",
+        title_kn="ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ಅಥವಾ ಖಾತೆಯ ಹೆಸರಿನಲ್ಲಿ ಲಿಂಕ್ ಒತ್ತಲು / ಹಣ ಪಡೆಯಲು ಹೇಳುತ್ತಿದೆ (ಅಸಲಿ ಬ್ಯಾಂಕ್ ಹೀಗೆ ಕೇಳುವುದಿಲ್ಲ)",
+        title_kanglish="Nimma bank athava account hesaralli link click madalu heluttide (Real bank heege kelalla)",
         use_normalized_latin=True,
     ),
 )
@@ -495,17 +516,17 @@ def analyze_message(message: str, ui_lang: str = "en") -> dict[str, Any]:
     for rule in SIGNAL_RULES:
         matched_snippets: list[str] = []
         for pat in rule.patterns:
-            for m in re.finditer(pat, cleaned, flags=re.IGNORECASE):
+            for m in re.finditer(pat, cleaned, flags=re.IGNORECASE | re.DOTALL):
                 snip = m.group(0).strip()
                 if snip and snip not in matched_snippets:
                     matched_snippets.append(snip)
 
         if not matched_snippets and rule.use_normalized_latin:
             for pat in rule.patterns:
-                if re.search(pat, norm_cleaned, flags=re.IGNORECASE):
+                if re.search(pat, norm_cleaned, flags=re.IGNORECASE | re.DOTALL):
                     # Extract matching raw words when possible
                     for word_match in re.finditer(r"[A-Za-z0-9@._:/-]+", cleaned):
-                        if re.search(pat, normalize_kanglish(word_match.group(0)), flags=re.IGNORECASE):
+                        if re.search(pat, normalize_kanglish(word_match.group(0)), flags=re.IGNORECASE | re.DOTALL):
                             matched_snippets.append(word_match.group(0))
                     if not matched_snippets:
                         matched_snippets.append(rule.category.replace("_", " "))
@@ -524,7 +545,7 @@ def analyze_message(message: str, ui_lang: str = "en") -> dict[str, Any]:
                 "matched": matched_snippets[:4],
             })
             for snip in matched_snippets[:3]:
-                if snip not in highlights and len(snip) > 1:
+                if snip not in highlights and 1 < len(snip) <= 60:
                     highlights.append(snip)
 
     # 2. URL analysis
