@@ -1,22 +1,26 @@
 import json
+import os
 import sys
 import threading
 import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 if (HERE / "analyzer.py").exists():
     if str(HERE) not in sys.path:
         sys.path.insert(0, str(HERE))
-    from analyzer import analyze_message, detect_languages, normalize_kanglish  # noqa: E402
+    from analyzer import analyze_message, detect_languages, merge_ai_assessment, normalize_kanglish  # noqa: E402
+    import server as server_mod  # noqa: E402
     from server import create_server  # noqa: E402
 else:
     ROOT_DIR = HERE.parent
     if str(ROOT_DIR) not in sys.path:
         sys.path.insert(0, str(ROOT_DIR))
-    from backend.analyzer import analyze_message, detect_languages, normalize_kanglish  # noqa: E402
+    from backend.analyzer import analyze_message, detect_languages, merge_ai_assessment, normalize_kanglish  # noqa: E402
+    from backend import server as server_mod  # noqa: E402
     from backend.server import create_server  # noqa: E402
 
 
@@ -213,6 +217,79 @@ class TestBackendAPI(unittest.TestCase):
         res_kg = analyze_message(kg_msg)
         self.assertEqual(res_kg["risk_level"], "danger")
         self.assertGreaterEqual(res_kg["risk_score"], 60)
+
+    def test_hybrid_ai_merge_upgrades_subtle_scam_and_preserves_rule_traps(self):
+        subtle_base = analyze_message("Uncle, nan friend hospital alli iddare, 5000 kalistira?")
+        self.assertEqual(subtle_base["risk_level"], "safe")
+        upgraded = merge_ai_assessment(
+            subtle_base,
+            {
+                "provider": "Gemini",
+                "model": "gemini-2.5-flash",
+                "ai_risk_score": 88,
+                "intent": "Emergency Impersonation Scam",
+                "reasoning_en": "This pretends to be a relative/friend in a hospital emergency asking for money.",
+                "reasoning_kn": "ತುರ್ತು ಆಸ್ಪತ್ರೆ ನೆಪ ಹೇಳಿ ಹಣ ಕೇಳುತ್ತಿರುವ ವಂಚನೆ ಇರಬಹುದು.",
+                "reasoning_kanglish": "Hospital emergency anta helikondu hana keluva scam irabahudu.",
+                "extra_red_flags": [
+                    {
+                        "en": "Emotional emergency money request without verification",
+                        "kn": "ಪರಿಶೀಲನೆ ಇಲ್ಲದೆ ತುರ್ತು ಹಣ ಕೇಳುತ್ತಿದೆ",
+                        "kanglish": "Verify madade emergency hana keluttide",
+                    }
+                ],
+            },
+        )
+        self.assertEqual(upgraded["analysis_mode"], "hybrid_ai")
+        self.assertEqual(upgraded["risk_level"], "danger")
+        self.assertGreaterEqual(upgraded["risk_score"], 65)
+        self.assertEqual(upgraded["ai_analysis"]["intent"], "Emergency Impersonation Scam")
+
+        # High-confidence rule traps must never be downgraded by a low AI score
+        trap_base = analyze_message("Nimma SBI account block agutte, AnyDesk download madi OTP heli")
+        self.assertGreaterEqual(trap_base["risk_score"], 60)
+        preserved = merge_ai_assessment(trap_base, {"ai_risk_score": 10, "reasoning_en": "Uncertain"})
+        self.assertEqual(preserved["risk_level"], "danger")
+        self.assertGreaterEqual(preserved["risk_score"], trap_base["risk_score"])
+
+    def test_api_analyze_uses_ai_layer_when_available_and_falls_back_cleanly(self):
+        mock_ai = {
+            "provider": "Gemini",
+            "model": "gemini-2.5-flash",
+            "ai_risk_score": 82,
+            "intent": "Impersonation Money Request",
+            "reasoning_en": "Asks for urgent money transfer pretending to be a known person.",
+            "reasoning_kn": "ಪರಿಚಿತರಂತೆ ನಟಿಸಿ ತುರ್ತಾಗಿ ಹಣ ಕಳುಹಿಸಲು ಕೇಳುತ್ತಿದೆ.",
+            "reasoning_kanglish": "Parichitara thara natisi urgent hana kalsalu keluttide.",
+            "extra_red_flags": [],
+        }
+        payload = json.dumps({"message": "Hi uncle, urgent 3000 Rs gpay madi", "ui_lang": "en", "use_ai": True}).encode("utf-8")
+        req = urllib.request.Request(
+            self._url("/api/analyze"),
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with mock.patch.object(server_mod, "run_ai_api_analysis", return_value=mock_ai):
+            with urllib.request.urlopen(req) as resp:
+                self.assertEqual(resp.status, 200)
+                data = json.loads(resp.read().decode("utf-8"))
+        self.assertEqual(data["analysis_mode"], "hybrid_ai")
+        self.assertEqual(data["risk_level"], "danger")
+        self.assertEqual(data["ai_analysis"]["provider"], "Gemini")
+
+        # Without AI (fallback), endpoint still returns valid rules_only response
+        req2 = urllib.request.Request(
+            self._url("/api/analyze"),
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with mock.patch.object(server_mod, "run_ai_api_analysis", return_value=None):
+            with urllib.request.urlopen(req2) as resp2:
+                self.assertEqual(resp2.status, 200)
+                data2 = json.loads(resp2.read().decode("utf-8"))
+        self.assertEqual(data2["analysis_mode"], "rules_only")
 
 
 if __name__ == "__main__":

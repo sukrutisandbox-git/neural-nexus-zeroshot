@@ -25,14 +25,14 @@ if (HERE / "index.html").exists() and (HERE / "analyzer.py").exists():
     BASE_DIR = HERE
     if str(BASE_DIR) not in sys.path:
         sys.path.insert(0, str(BASE_DIR))
-    from analyzer import analyze_message  # noqa: E402
+    from analyzer import analyze_message, merge_ai_assessment  # noqa: E402
     from samples import SAMPLE_MESSAGES  # noqa: E402
     FRONTEND_DIR = HERE
 else:
     BASE_DIR = HERE.parent
     if str(BASE_DIR) not in sys.path:
         sys.path.insert(0, str(BASE_DIR))
-    from backend.analyzer import analyze_message  # noqa: E402
+    from backend.analyzer import analyze_message, merge_ai_assessment  # noqa: E402
     from backend.samples import SAMPLE_MESSAGES  # noqa: E402
     FRONTEND_DIR = BASE_DIR / "frontend"
 
@@ -40,36 +40,154 @@ ALLOWED_STATIC_FILES = {"index.html", "styles.css", "app.js"}
 MAX_REQUEST_BYTES = 32 * 1024  # 32 KB limit per message payload
 
 
-def optional_ai_second_opinion(message: str, heuristic_result: dict[str, Any]) -> dict[str, Any] | None:
+def get_ai_provider_config() -> dict[str, str] | None:
     """
-    Optional AI second-opinion hook when GEMINI_API_KEY is configured in the environment.
-    Never required — the local multilingual analyzer works 100% offline.
+    Detect configured AI API provider from environment variables.
+    Supports Google Gemini, Groq, and OpenAI (or any OpenAI-compatible AI_BASE_URL).
     """
-    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if not api_key:
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if gemini_key:
+        model = os.environ.get("GEMINI_MODEL", os.environ.get("AI_MODEL", "gemini-2.5-flash")).strip()
+        return {
+            "provider": "Gemini",
+            "api_key": gemini_key,
+            "model": model,
+            "kind": "gemini",
+        }
+
+    groq_key = os.environ.get("GROQ_API_KEY", "").strip()
+    if groq_key:
+        model = os.environ.get("AI_MODEL", "llama-3.3-70b-versatile").strip()
+        return {
+            "provider": "Groq",
+            "api_key": groq_key,
+            "model": model,
+            "base_url": "https://api.groq.com/openai/v1/chat/completions",
+            "kind": "openai_compat",
+        }
+
+    openai_key = os.environ.get("OPENAI_API_KEY", "").strip()
+    if openai_key:
+        model = os.environ.get("AI_MODEL", "gpt-4o-mini").strip()
+        base_url = os.environ.get("AI_BASE_URL", "https://api.openai.com/v1/chat/completions").strip()
+        return {
+            "provider": "OpenAI",
+            "api_key": openai_key,
+            "model": model,
+            "base_url": base_url,
+            "kind": "openai_compat",
+        }
+
+    return None
+
+
+def _extract_json_object(raw_text: str) -> dict[str, Any] | None:
+    """Extract a JSON object from raw model text, stripping optional code fences."""
+    cleaned = raw_text.strip()
+    if cleaned.startswith("```"):
+        lines = cleaned.splitlines()
+        if lines and lines[0].startswith("```"):
+            lines = lines[1:]
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+        cleaned = "\n".join(lines).strip()
+    try:
+        parsed = json.loads(cleaned)
+        return parsed if isinstance(parsed, dict) else None
+    except ValueError:
+        start = cleaned.find("{")
+        end = cleaned.rfind("}")
+        if start != -1 and end > start:
+            try:
+                parsed = json.loads(cleaned[start:end + 1])
+                return parsed if isinstance(parsed, dict) else None
+            except ValueError:
+                return None
         return None
 
-    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip()
-    endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
-    prompt = (
-        "You are helping protect elderly users in Karnataka from SMS/WhatsApp phishing in Kannada, Kanglish, English, or Hindi. "
-        f"Local rule score is {heuristic_result['risk_score']}/100 ({heuristic_result['risk_level']}). "
-        "Give a 2-sentence plain warning or reassurance in simple English and simple Kannada. "
-        f"Message:\n{message[:1500]}"
+
+def _build_ai_prompt(message: str, heuristic_result: dict[str, Any]) -> str:
+    return (
+        "You are NammaShield's cybersecurity AI helping protect elderly users in Karnataka from SMS/WhatsApp scams "
+        "in Kannada, Kanglish (Romanized Kannada), English, Hindi, or Hinglish.\n"
+        f"Local rule score: {heuristic_result['risk_score']}/100 ({heuristic_result['risk_level']}).\n"
+        "Analyze the message carefully for social engineering, urgency, impersonation, fake credit/claim traps, "
+        "malicious links, remote-access requests, or benign family/official bank alerts.\n"
+        "Return ONLY valid JSON with these exact keys:\n"
+        "{\n"
+        '  "ai_risk_score": <integer 0-100>,\n'
+        '  "intent": "<short 2-5 word label, e.g. Fake Bank Credit Scam or Safe Family Message>",\n'
+        '  "reasoning_en": "<1-2 simple sentences for an elderly user>",\n'
+        '  "reasoning_kn": "<1-2 simple Kannada sentences>",\n'
+        '  "reasoning_kanglish": "<1-2 simple Kanglish sentences>",\n'
+        '  "extra_red_flags": [{"en": "...", "kn": "...", "kanglish": "..."}]\n'
+        "}\n\n"
+        f"Message:\n{message[:1800]}"
     )
-    payload = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
-    req = urllib.request.Request(
-        endpoint,
-        data=payload,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
+
+
+def run_ai_api_analysis(message: str, heuristic_result: dict[str, Any]) -> dict[str, Any] | None:
+    """
+    Call the configured AI API (Gemini / Groq / OpenAI) for structured phishing analysis.
+    Returns None gracefully if no key is configured or if the network call fails.
+    """
+    cfg = get_ai_provider_config()
+    if not cfg:
+        return None
+
+    prompt = _build_ai_prompt(message, heuristic_result)
     try:
-        with urllib.request.urlopen(req, timeout=6) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
-        text = body["candidates"][0]["content"]["parts"][0]["text"].strip()
-        return {"model": model, "note": text}
-    except (urllib.error.URLError, KeyError, IndexError, TimeoutError, ValueError):
+        if cfg["kind"] == "gemini":
+            endpoint = (
+                f"https://generativelanguage.googleapis.com/v1beta/models/"
+                f"{cfg['model']}:generateContent?key={cfg['api_key']}"
+            )
+            payload = json.dumps({
+                "contents": [{"parts": [{"text": prompt}]}],
+                "generationConfig": {
+                    "temperature": 0.1,
+                    "responseMimeType": "application/json",
+                },
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                endpoint,
+                data=payload,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+            raw_text = body["candidates"][0]["content"]["parts"][0]["text"]
+        else:
+            payload = json.dumps({
+                "model": cfg["model"],
+                "temperature": 0.1,
+                "response_format": {"type": "json_object"},
+                "messages": [
+                    {"role": "system", "content": "Return strict JSON only."},
+                    {"role": "user", "content": prompt},
+                ],
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                cfg["base_url"],
+                data=payload,
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {cfg['api_key']}",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+            raw_text = body["choices"][0]["message"]["content"]
+
+        parsed = _extract_json_object(raw_text)
+        if not parsed:
+            return None
+        parsed["provider"] = cfg["provider"]
+        parsed["model"] = cfg["model"]
+        return parsed
+    except (urllib.error.URLError, KeyError, IndexError, TimeoutError, ValueError, OSError):
         return None
 
 
@@ -113,13 +231,16 @@ class PhishingAnalyzerHandler(BaseHTTPRequestHandler):
         route = parsed.path
 
         if route == "/api/health":
+            ai_cfg = get_ai_provider_config()
             self._send_json(
                 HTTPStatus.OK,
                 {
                     "status": "ok",
                     "service": "NammaShield Phishing Risk Analyzer",
                     "languages_supported": ["Kannada", "Kanglish", "English", "Hinglish / Hindi"],
-                    "ai_enrichment_enabled": bool(os.environ.get("GEMINI_API_KEY", "").strip()),
+                    "ai_enrichment_enabled": ai_cfg is not None,
+                    "ai_provider": ai_cfg["provider"] if ai_cfg else None,
+                    "ai_model": ai_cfg["model"] if ai_cfg else None,
                 },
             )
             return
@@ -184,7 +305,7 @@ class PhishingAnalyzerHandler(BaseHTTPRequestHandler):
 
         message = payload.get("message", "")
         ui_lang = str(payload.get("ui_lang", "en"))
-        use_ai = bool(payload.get("use_ai", False))
+        use_ai = bool(payload.get("use_ai", True))
 
         if not isinstance(message, str) or not message.strip():
             self._send_json(
@@ -199,9 +320,9 @@ class PhishingAnalyzerHandler(BaseHTTPRequestHandler):
 
         result = analyze_message(message, ui_lang=ui_lang)
         if use_ai:
-            ai_note = optional_ai_second_opinion(message, result)
-            if ai_note:
-                result["ai_note"] = ai_note
+            ai_data = run_ai_api_analysis(message, result)
+            if ai_data:
+                result = merge_ai_assessment(result, ai_data)
 
         self._send_json(HTTPStatus.OK, result)
 

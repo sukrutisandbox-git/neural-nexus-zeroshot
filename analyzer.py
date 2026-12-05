@@ -494,6 +494,174 @@ def _collect_highlights(text: str, patterns: tuple[str, ...], use_normalized_lat
     return found
 
 
+def build_verdict_bundle(
+    risk_score: int,
+) -> tuple[str, dict[str, str], dict[str, str], dict[str, list[str]]]:
+    """Build multilingual risk_level, verdict, summary, and next_steps for a 0-100 score."""
+    if risk_score >= 60:
+        return (
+            "danger",
+            {
+                "en": "DANGER — High Risk of Scam!",
+                "kn": "ಅಪಾಯ — ಇದು ವಂಚನೆ (Scam) ಆಗಿರುವ ಸಾಧ್ಯತೆ ಹೆಚ್ಚು!",
+                "kanglish": "DANGER — Idu Scam / Mosagaarara message irabahudu!",
+            },
+            {
+                "en": "Do NOT click any link, do NOT share OTP/PIN, and do NOT send money. Delete this message or show it to a trusted family member.",
+                "kn": "ದಯವಿಟ್ಟು ಯಾವುದೇ ಲಿಂಕ್ ಕ್ಲಿಕ್ ಮಾಡಬೇಡಿ, OTP ಅಥವಾ PIN ಯಾರಿಗೂ ಹೇಳಬೇಡಿ, ಹಣ ಕಳುಹಿಸಬೇಡಿ. ಅನುಮಾನವಿದ್ದರೆ ನಿಮ್ಮ ಮನೆಯವರನ್ನು ಕೇಳಿ.",
+                "kanglish": "Dayavittu yavude link click madabedi, OTP athava PIN yarigu helabedi, hana kalsabedi. Nimma maneyavarannu keli.",
+            },
+            {
+                "en": [
+                    "Do not tap any link or call the phone number inside this message.",
+                    "Never share OTP, UPI PIN, ATM PIN, or install apps like AnyDesk.",
+                    "If worried about your bank or electricity, call the official number on your bank passbook or electricity bill.",
+                    "If you already lost money or shared details, immediately call 1930 (National Cyber Crime Helpline).",
+                ],
+                "kn": [
+                    "ಈ ಸಂದೇಶದಲ್ಲಿರುವ ಯಾವುದೇ ಲಿಂಕ್ ಒತ್ತಬೇಡಿ ಮತ್ತು ಆ ನಂಬರ್‌ಗೆ ಕರೆ ಮಾಡಬೇಡಿ.",
+                    "OTP, UPI PIN, ATM PIN ಯಾರಿಗೂ ಹೇಳಬೇಡಿ ಮತ್ತು AnyDesk ನಂತಹ ಆ್ಯಪ್ ಹಾಕಬೇಡಿ.",
+                    "ಬ್ಯಾಂಕ್ ಅಥವಾ ಕರೆಂಟ್ ಬಿಲ್ ಬಗ್ಗೆ ಅನುಮಾನವಿದ್ದರೆ ನಿಮ್ಮ ಪಾಸ್‌ಬುಕ್ ಅಥವಾ ಬಿಲ್‌ನಲ್ಲಿರುವ ಅಧಿಕೃತ ನಂಬರ್‌ಗೆ ಕರೆ ಮಾಡಿ.",
+                    "ಹಣ ಕಳೆದುಕೊಂಡಿದ್ದರೆ ತಕ್ಷಣ 1930 (ಸೈಬರ್ ಕ್ರೈಂ ಸಹಾಯವಾಣಿ) ಗೆ ಕರೆ ಮಾಡಿ.",
+                ],
+                "kanglish": [
+                    "Ee message nalli iruva link ottabedi mattu aa number ge call madabedi.",
+                    "OTP, UPI PIN, ATM PIN yarigu helabedi mattu AnyDesk app install madabedi.",
+                    "Bank athava current bill bagge doubt iddare nimma passbook athava bill meliruva official number ge call madi.",
+                    "Hana hogiddare takshana 1930 (Cyber Crime Helpline) ge call madi.",
+                ],
+            },
+        )
+
+    if risk_score >= 25:
+        return (
+            "caution",
+            {
+                "en": "BE CAREFUL — Suspicious Message",
+                "kn": "ಎಚ್ಚರಿಕೆ — ಇದು ಅನುಮಾನಾಸ್ಪದ ಸಂದೇಶ",
+                "kanglish": "ECHARIKE — Idu Anumanaspada (Suspicious) message",
+            },
+            {
+                "en": "This message has warning signs. Do not hurry or click links until you check with your bank, office, or a family member.",
+                "kn": "ಈ ಸಂದೇಶದಲ್ಲಿ ಕೆಲವು ಅನುಮಾನಾಸ್ಪದ ಅಂಶಗಳಿವೆ. ಆತುರಪಡಬೇಡಿ — ಮೊದಲು ಮನೆಯವರು ಅಥವಾ ಅಧಿಕೃತ ಕಚೇರಿಯಲ್ಲಿ ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.",
+                "kanglish": "Ee message nalli kelavu warning signs ive. Ghabari padabedi — modalu maneyavaru athava bank nalli confirm madikolli.",
+            },
+            {
+                "en": [
+                    "Pause and do not act in a hurry, even if the message says 'today only'.",
+                    "Do not share personal details, Aadhaar, PAN, or OTP.",
+                    "Verify directly through the official app, website, or a trusted family member.",
+                ],
+                "kn": [
+                    "ಸಂದೇಶದಲ್ಲಿ 'ಇಂದೇ ಮಾಡಿ' ಎಂದು ಬರೆದಿದ್ದರೂ ಆತುರಪಡಬೇಡಿ.",
+                    "ಆಧಾರ್, ಪ್ಯಾನ್, ಬ್ಯಾಂಕ್ ವಿವರ ಅಥವಾ OTP ಹಂಚಿಕೊಳ್ಳಬೇಡಿ.",
+                    "ನಿಮ್ಮ ಮನೆಯವರು ಅಥವಾ ಅಧಿಕೃತ ಬ್ಯಾಂಕ್ ಆ್ಯಪ್ ಮೂಲಕ ಪರಿಶೀಲಿಸಿ.",
+                ],
+                "kanglish": [
+                    "'Ivatte madi' anta iddaru ghabari mattu aatura padabedi.",
+                    "Aadhaar, PAN, bank details athava OTP share madabedi.",
+                    "Nimma maneyavaru athava official app mulaka check madi.",
+                ],
+            },
+        )
+
+    return (
+        "safe",
+        {
+            "en": "LOOKS SAFE — No Major Scam Signs Found",
+            "kn": "ಸುರಕ್ಷಿತವಾಗಿದೆ — ವಂಚನೆಯ ಲಕ್ಷಣಗಳು ಕಂಡುಬಂದಿಲ್ಲ",
+            "kanglish": "SAFE AAGIDE — Scam signs kandubandilla",
+        },
+        {
+            "en": "We did not find common scam links or pressure tactics. Still, never share your OTP, PIN, or passwords with anyone who calls or messages you.",
+            "kn": "ಇದರಲ್ಲಿ ಸಾಮಾನ್ಯ ವಂಚನೆಯ ಲಿಂಕ್ ಅಥವಾ ಬೆದರಿಕೆಗಳು ಕಂಡುಬಂದಿಲ್ಲ. ಆದರೂ, ನಿಮ್ಮ OTP ಅಥವಾ PIN ಅನ್ನು ಎಂದಿಗೂ ಯಾರಿಗೂ ಹೇಳಬೇಡಿ.",
+            "kanglish": "Idaralli scam link athava bedarike kandubandilla. Aadaru, nimma OTP athava PIN yarigu helabedi.",
+        },
+        {
+            "en": [
+                "Even if a message looks safe, never share your OTP or PIN on a phone call.",
+                "Always double-check who is asking before sending money.",
+            ],
+            "kn": [
+                "ಸಂದೇಶ ಸುರಕ್ಷಿತವಾಗಿ ಕಂಡರೂ, ಫೋನ್ ಕರೆಯಲ್ಲಿ OTP ಅಥವಾ PIN ಹೇಳಬೇಡಿ.",
+                "ಹಣ ಕಳುಹಿಸುವ ಮುನ್ನ ಯಾರು ಕೇಳುತ್ತಿದ್ದಾರೆ ಎಂದು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.",
+            ],
+            "kanglish": [
+                "Message safe anta kansidaru, phone call nalli OTP athava PIN helabedi.",
+                "Hana kalsuva munche yaru keluttiddare anta confirm madikolli.",
+            ],
+        },
+    )
+
+
+def merge_ai_assessment(result: dict[str, Any], ai_data: dict[str, Any]) -> dict[str, Any]:
+    """
+    Blend structured AI API analysis with local heuristic results.
+    Preserves high-confidence rule detections while improving nuance on slang,
+    context, and unfamiliar regional phrasing.
+    """
+    rule_score = int(result.get("risk_score", 0))
+    try:
+        ai_score = max(0, min(100, int(round(float(ai_data.get("ai_risk_score", rule_score))))))
+    except (TypeError, ValueError):
+        ai_score = rule_score
+
+    if rule_score >= 60:
+        # Never allow AI to downgrade high-confidence rule traps (OTP/APK/malicious URLs)
+        blended_score = max(rule_score, int(round(0.65 * rule_score + 0.35 * ai_score)))
+    elif ai_score >= 65:
+        # AI caught a nuanced social-engineering scam missed by fixed regex rules
+        blended_score = max(ai_score, int(round(0.35 * rule_score + 0.65 * ai_score)))
+    else:
+        blended_score = int(round(0.45 * rule_score + 0.55 * ai_score))
+
+    blended_score = max(0, min(100, blended_score))
+    risk_level, verdict, summary, next_steps = build_verdict_bundle(blended_score)
+
+    merged = dict(result)
+    merged["rule_score"] = rule_score
+    merged["risk_score"] = blended_score
+    merged["risk_level"] = risk_level
+    merged["verdict"] = verdict
+    merged["summary"] = summary
+    merged["next_steps"] = next_steps
+    merged["analysis_mode"] = "hybrid_ai"
+
+    reasons = list(merged.get("reasons", []))
+    existing_en = {r.get("en", "").lower() for r in reasons}
+    for idx, flag in enumerate(ai_data.get("extra_red_flags") or []):
+        if not isinstance(flag, dict):
+            continue
+        en_msg = str(flag.get("en", "")).strip()
+        if not en_msg or en_msg.lower() in existing_en:
+            continue
+        reasons.append({
+            "id": f"ai_flag_{idx + 1}",
+            "category": "ai_insight",
+            "severity": "high" if ai_score >= 60 else "medium",
+            "source": "ai",
+            "en": en_msg,
+            "kn": str(flag.get("kn") or en_msg).strip(),
+            "kanglish": str(flag.get("kanglish") or en_msg).strip(),
+            "matched": [],
+        })
+        existing_en.add(en_msg.lower())
+    merged["reasons"] = reasons
+
+    merged["ai_analysis"] = {
+        "provider": str(ai_data.get("provider", "AI")),
+        "model": str(ai_data.get("model", "")),
+        "ai_risk_score": ai_score,
+        "intent": str(ai_data.get("intent", "")).strip(),
+        "reasoning": {
+            "en": str(ai_data.get("reasoning_en", "")).strip(),
+            "kn": str(ai_data.get("reasoning_kn") or ai_data.get("reasoning_en", "")).strip(),
+            "kanglish": str(ai_data.get("reasoning_kanglish") or ai_data.get("reasoning_en", "")).strip(),
+        },
+    }
+    return merged
+
+
 def analyze_message(message: str, ui_lang: str = "en") -> dict[str, Any]:
     """
     Analyze a message for phishing/scam risk across Kannada, Kanglish, English, and Hindi.
@@ -654,94 +822,7 @@ def analyze_message(message: str, ui_lang: str = "en") -> dict[str, Any]:
         })
 
     risk_score = max(0, min(100, raw_score))
-
-    if risk_score >= 60:
-        risk_level = "danger"
-        verdict = {
-            "en": "DANGER — High Risk of Scam!",
-            "kn": "ಅಪಾಯ — ಇದು ವಂಚನೆ (Scam) ಆಗಿರುವ ಸಾಧ್ಯತೆ ಹೆಚ್ಚು!",
-            "kanglish": "DANGER — Idu Scam / Mosagaarara message irabahudu!",
-        }
-        summary = {
-            "en": "Do NOT click any link, do NOT share OTP/PIN, and do NOT send money. Delete this message or show it to a trusted family member.",
-            "kn": "ದಯವಿಟ್ಟು ಯಾವುದೇ ಲಿಂಕ್ ಕ್ಲಿಕ್ ಮಾಡಬೇಡಿ, OTP ಅಥವಾ PIN ಯಾರಿಗೂ ಹೇಳಬೇಡಿ, ಹಣ ಕಳುಹಿಸಬೇಡಿ. ಅನುಮಾನವಿದ್ದರೆ ನಿಮ್ಮ ಮನೆಯವರನ್ನು ಕೇಳಿ.",
-            "kanglish": "Dayavittu yavude link click madabedi, OTP athava PIN yarigu helabedi, hana kalsabedi. Nimma maneyavarannu keli.",
-        }
-        next_steps = {
-            "en": [
-                "Do not tap any link or call the phone number inside this message.",
-                "Never share OTP, UPI PIN, ATM PIN, or install apps like AnyDesk.",
-                "If worried about your bank or electricity, call the official number on your bank passbook or electricity bill.",
-                "If you already lost money or shared details, immediately call 1930 (National Cyber Crime Helpline).",
-            ],
-            "kn": [
-                "ಈ ಸಂದೇಶದಲ್ಲಿರುವ ಯಾವುದೇ ಲಿಂಕ್ ಒತ್ತಬೇಡಿ ಮತ್ತು ಆ ನಂಬರ್‌ಗೆ ಕರೆ ಮಾಡಬೇಡಿ.",
-                "OTP, UPI PIN, ATM PIN ಯಾರಿಗೂ ಹೇಳಬೇಡಿ ಮತ್ತು AnyDesk ನಂತಹ ಆ್ಯಪ್ ಹಾಕಬೇಡಿ.",
-                "ಬ್ಯಾಂಕ್ ಅಥವಾ ಕರೆಂಟ್ ಬಿಲ್ ಬಗ್ಗೆ ಅನುಮಾನವಿದ್ದರೆ ನಿಮ್ಮ ಪಾಸ್‌ಬುಕ್ ಅಥವಾ ಬಿಲ್‌ನಲ್ಲಿರುವ ಅಧಿಕೃತ ನಂಬರ್‌ಗೆ ಕರೆ ಮಾಡಿ.",
-                "ಹಣ ಕಳೆದುಕೊಂಡಿದ್ದರೆ ತಕ್ಷಣ 1930 (ಸೈಬರ್ ಕ್ರೈಂ ಸಹಾಯವಾಣಿ) ಗೆ ಕರೆ ಮಾಡಿ.",
-            ],
-            "kanglish": [
-                "Ee message nalli iruva link ottabedi mattu aa number ge call madabedi.",
-                "OTP, UPI PIN, ATM PIN yarigu helabedi mattu AnyDesk app install madabedi.",
-                "Bank athava current bill bagge doubt iddare nimma passbook athava bill meliruva official number ge call madi.",
-                "Hana hogiddare takshana 1930 (Cyber Crime Helpline) ge call madi.",
-            ],
-        }
-    elif risk_score >= 25:
-        risk_level = "caution"
-        verdict = {
-            "en": "BE CAREFUL — Suspicious Message",
-            "kn": "ಎಚ್ಚರಿಕೆ — ಇದು ಅನುಮಾನಾಸ್ಪದ ಸಂದೇಶ",
-            "kanglish": "ECHARIKE — Idu Anumanaspada (Suspicious) message",
-        }
-        summary = {
-            "en": "This message has warning signs. Do not hurry or click links until you check with your bank, office, or a family member.",
-            "kn": "ಈ ಸಂದೇಶದಲ್ಲಿ ಕೆಲವು ಅನುಮಾನಾಸ್ಪದ ಅಂಶಗಳಿವೆ. ಆತುರಪಡಬೇಡಿ — ಮೊದಲು ಮನೆಯವರು ಅಥವಾ ಅಧಿಕೃತ ಕಚೇರಿಯಲ್ಲಿ ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.",
-            "kanglish": "Ee message nalli kelavu warning signs ive. Ghabari padabedi — modalu maneyavaru athava bank nalli confirm madikolli.",
-        }
-        next_steps = {
-            "en": [
-                "Pause and do not act in a hurry, even if the message says 'today only'.",
-                "Do not share personal details, Aadhaar, PAN, or OTP.",
-                "Verify directly through the official app, website, or a trusted family member.",
-            ],
-            "kn": [
-                "ಸಂದೇಶದಲ್ಲಿ 'ಇಂದೇ ಮಾಡಿ' ಎಂದು ಬರೆದಿದ್ದರೂ ಆತುರಪಡಬೇಡಿ.",
-                "ಆಧಾರ್, ಪ್ಯಾನ್, ಬ್ಯಾಂಕ್ ವಿವರ ಅಥವಾ OTP ಹಂಚಿಕೊಳ್ಳಬೇಡಿ.",
-                "ನಿಮ್ಮ ಮನೆಯವರು ಅಥವಾ ಅಧಿಕೃತ ಬ್ಯಾಂಕ್ ಆ್ಯಪ್ ಮೂಲಕ ಪರಿಶೀಲಿಸಿ.",
-            ],
-            "kanglish": [
-                "'Ivatte madi' anta iddaru ghabari mattu aatura padabedi.",
-                "Aadhaar, PAN, bank details athava OTP share madabedi.",
-                "Nimma maneyavaru athava official app mulaka check madi.",
-            ],
-        }
-    else:
-        risk_level = "safe"
-        verdict = {
-            "en": "LOOKS SAFE — No Major Scam Signs Found",
-            "kn": "ಸುರಕ್ಷಿತವಾಗಿದೆ — ವಂಚನೆಯ ಲಕ್ಷಣಗಳು ಕಂಡುಬಂದಿಲ್ಲ",
-            "kanglish": "SAFE AAGIDE — Scam signs kandubandilla",
-        }
-        summary = {
-            "en": "We did not find common scam links or pressure tactics. Still, never share your OTP, PIN, or passwords with anyone who calls or messages you.",
-            "kn": "ಇದರಲ್ಲಿ ಸಾಮಾನ್ಯ ವಂಚನೆಯ ಲಿಂಕ್ ಅಥವಾ ಬೆದರಿಕೆಗಳು ಕಂಡುಬಂದಿಲ್ಲ. ಆದರೂ, ನಿಮ್ಮ OTP ಅಥವಾ PIN ಅನ್ನು ಎಂದಿಗೂ ಯಾರಿಗೂ ಹೇಳಬೇಡಿ.",
-            "kanglish": "Idaralli scam link athava bedarike kandubandilla. Aadaru, nimma OTP athava PIN yarigu helabedi.",
-        }
-        next_steps = {
-            "en": [
-                "Even if a message looks safe, never share your OTP or PIN on a phone call.",
-                "Always double-check who is asking before sending money.",
-            ],
-            "kn": [
-                "ಸಂದೇಶ ಸುರಕ್ಷಿತವಾಗಿ ಕಂಡರೂ, ಫೋನ್ ಕರೆಯಲ್ಲಿ OTP ಅಥವಾ PIN ಹೇಳಬೇಡಿ.",
-                "ಹಣ ಕಳುಹಿಸುವ ಮುನ್ನ ಯಾರು ಕೇಳುತ್ತಿದ್ದಾರೆ ಎಂದು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.",
-            ],
-            "kanglish": [
-                "Message safe anta kansidaru, phone call nalli OTP athava PIN helabedi.",
-                "Hana kalsuva munche yaru keluttiddare anta confirm madikolli.",
-            ],
-        }
+    risk_level, verdict, summary, next_steps = build_verdict_bundle(risk_score)
 
     # Deduplicate highlights while preserving order
     unique_highlights: list[str] = []
@@ -772,6 +853,8 @@ def analyze_message(message: str, ui_lang: str = "en") -> dict[str, Any]:
 
     return {
         "risk_score": risk_score,
+        "rule_score": risk_score,
+        "analysis_mode": "rules_only",
         "risk_level": risk_level,
         "detected_languages": detected_languages,
         "verdict": verdict,
