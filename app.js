@@ -203,6 +203,17 @@
       }
     });
 
+    const brandTitleEl = document.getElementById("brand-title");
+    if (brandTitleEl) {
+      if (state.lang === "kn") {
+        brandTitleEl.innerHTML =
+          '<span class="brand-namma">ನಮ್ಮ</span> <span class="brand-shield-word">ಶೀಲ್ಡ್</span> <span class="brand-subword">(NammaShield)</span>';
+      } else {
+        brandTitleEl.innerHTML =
+          '<span class="brand-namma">Namma</span><span class="brand-shield-word">Shield</span>';
+      }
+    }
+
     messageInput.placeholder = t("placeholder");
     renderSamples();
     if (state.lastResult) {
@@ -253,6 +264,11 @@
     resultSection.hidden = false;
     verdictBanner.classList.remove("safe", "caution", "danger");
     verdictBanner.classList.add(data.risk_level);
+
+    document.body.classList.remove("theme-safe", "theme-caution", "theme-danger");
+    if (["safe", "caution", "danger"].includes(data.risk_level)) {
+      document.body.classList.add(`theme-${data.risk_level}`);
+    }
 
     const iconMap = {
       safe: "✅",
@@ -517,6 +533,7 @@
     showNotice("");
     stopSpeaking();
     resultSection.hidden = true;
+    document.body.classList.remove("theme-safe", "theme-caution", "theme-danger");
     state.lastResult = null;
     messageInput.focus();
   });
