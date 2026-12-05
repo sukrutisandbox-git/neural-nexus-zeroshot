@@ -62,8 +62,9 @@ body {
   min-height: 100vh;
   background-color: var(--bg);
   color: var(--text);
-  font-family: "Plus Jakarta Sans", "Noto Sans Kannada", "Segoe UI", system-ui, sans-serif;
-  line-height: 1.55;
+  font-family: "Special Elite", "Courier Prime", "Noto Sans Kannada", "Courier New", monospace;
+  line-height: 1.6;
+  letter-spacing: 0.01em;
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.35s ease, background 0.35s ease;
 }
