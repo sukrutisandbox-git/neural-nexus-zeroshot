@@ -70,3 +70,12 @@ def normalize_kanglish(text: str) -> str:
     for src, dst in replacements:
         normalized = normalized.replace(src, dst)
     return normalized
+
+
+def detect_languages(text: str) -> list[str]:
+    """Detect scripts and probable languages present in the message."""
+    langs: list[str] = []
+    if KANNADA_BLOCK_RE.search(text):
+        langs.append("Kannada")
+    if DEVANAGARI_BLOCK_RE.search(text):
+        langs.append("Hindi / Devanagari")
