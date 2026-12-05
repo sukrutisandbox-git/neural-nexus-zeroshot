@@ -103,3 +103,36 @@ def detect_languages(text: str) -> list[str]:
 # ---------------------------------------------------------------------------
 # Rule Catalogs
 # ------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class SignalRule:
+    rule_id: str
+    category: str
+    weight: int
+    patterns: tuple[str, ...]
+    title_en: str
+    title_kn: str
+    title_kanglish: str
+    use_normalized_latin: bool = False
+
+
+SIGNAL_RULES: tuple[SignalRule, ...] = (
+    # 1. Credential / OTP / PIN / Sensitive info harvesting
+    SignalRule(
+        rule_id="credential_request",
+        category="sensitive_data",
+        weight=30,
+        patterns=(
+            r"\b(otp|cvv|mpin|upi\s*pin|atm\s*pin|tpin|password|passcode)\b",
+            r"\b(share|send|enter|type|tell|verify|confirm)\s+(your\s+)?(otp|pin|cvv|aadhaar|aadhar|pan|password|card\s*number)\b",
+            r"(ಒಟಿಪಿ|ಓಟಿಪಿ|ಪಿನ್|ಸೀಕ್ರೆಟ್\s*ಕೋಡ್|ಪಾಸ್‌ವರ್ಡ್|ಪಾಸ್ವರ್ಡ್|ಸಿವಿವಿ|ಎಟಿಎಂ\s*ಪಿನ್|ಯುಪಿಐ\s*ಪಿನ್)",
+            r"(ಒಟಿಪಿ\s*(ಹೇಳಿ|ಕಳುಹಿಸಿ|ನಮೂದಿಸಿ|ಕೊಡಿ|ಶೇರ್\s*ಮಾಡಿ)|ಪಿನ್\s*(ಹಾಕಿ|ನಮೂದಿಸಿ|ಕೊಡಿ|ಹೇಳಿ))",
+            r"\b(otp\s*(heli|kalsi|kalisi|haki|kodi|ser\s*madi|share\s*madi|madri)|pin\s*(haki|heli|kodi|madri))\b",
+            r"\b(otp\s*(bataye|batao|bhejo|de)|pin\s*(batao|daalo|bhejo))\b",
+            r"(ओटीपी|पिन\s*(बताएं|भेजें|डालें))",
+        ),
+        title_en="Asks for secret codes like OTP, PIN, CVV, or password",
+        title_kn="OTP, PIN ಅಥವಾ ರಹಸ್ಯ ಕೋಡ್ ಕೇಳುತ್ತಿದೆ",
+        title_kanglish="OTP, PIN athava secret code keluttide",
+        use_normalized_latin=True,
+    ),
