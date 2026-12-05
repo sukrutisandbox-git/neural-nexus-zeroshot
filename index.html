@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NammaShield — Kannada &amp; Kanglish Message Safety Checker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="font-large">
+  <a class="skip-link" href="#main-content">Skip to message checker</a>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-shield" aria-hidden="true">🛡️</div>
+        <div>
+          <h1 class="brand-title" data-i18n="appTitle">NammaShield</h1>
+          <p class="brand-subtitle" data-i18n="appSubtitle">
+            Check SMS &amp; WhatsApp messages in Kannada, Kanglish, English &amp; Hindi
+          </p>
+        </div>
+      </div>
+
+      <div class="controls-bar" aria-label="Display settings">
+        <div class="control-group">
+          <span class="control-label" data-i18n="langLabel">Language:</span>
+          <div class="pill-group" role="group" aria-label="Choose language">
+            <button type="button" class="pill-btn" data-lang="kn">ಕನ್ನಡ</button>
+            <button type="button" class="pill-btn active" data-lang="en">English</button>
+            <button type="button" class="pill-btn" data-lang="kanglish">Kanglish</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label" data-i18n="textSizeLabel">Text Size:</span>
+          <div class="pill-group" role="group" aria-label="Text size">
+            <button type="button" class="pill-btn size-btn" data-size="normal">A</button>
+            <button type="button" class="pill-btn size-btn active" data-size="large">A+</button>
+            <button type="button" class="pill-btn size-btn" data-size="xlarge">A++</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container main-layout">
+    <!-- Step 1: Input Card -->
+    <section class="card input-card" aria-labelledby="step1-heading">
+      <div class="step-header">
+        <span class="step-badge">1</span>
+        <h2 id="step1-heading" data-i18n="step1Title">Paste or Type the Suspicious Message</h2>
+      </div>
+
+      <p class="helper-text" data-i18n="step1Helper">
+        Got a message on SMS or WhatsApp asking to click a link, pay a bill, or share OTP? Paste it below to check if it is safe.
+      </p>
+
+      <div class="quick-actions">
+        <button type="button" id="paste-btn" class="btn btn-secondary">
+          <span aria-hidden="true">📋</span>
+          <span data-i18n="pasteBtn">Paste Message</span>
+        </button>
+
+        <button type="button" id="voice-btn" class="btn btn-secondary" hidden>
+          <span aria-hidden="true">🎤</span>
+          <span data-i18n="voiceBtn">Speak Message</span>
+        </button>
+
+        <button type="button" id="clear-btn" class="btn btn-outline">
+          <span aria-hidden="true">🧹</span>
+          <span data-i18n="clearBtn">Clear</span>
+        </button>
+      </div>
+
+      <label for="message-input" class="sr-only" data-i18n="textareaLabel">Message to check</label>
+      <textarea
+        id="message-input"
+        rows="5"
+        placeholder="Example: ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ಖಾತೆ ಬ್ಲಾಕ್ ಆಗಿದೆ... or Nimma BESCOM bill katilla..."
+      ></textarea>
+
+      <div id="status-banner" class="inline-notice" role="status" aria-live="polite" hidden></div>
+
+      <div class="check-action-row">
+        <button type="button" id="analyze-btn" class="btn btn-primary btn-huge">
+          <span aria-hidden="true">🔍</span>
+          <span data-i18n="checkBtn">Check If This Message Is Safe</span>
+        </button>
+      </div>
+
+      <div class="samples-box">
+        <p class="samples-label" data-i18n="samplesTitle">Try a sample message:</p>
+        <div id="samples-list" class="samples-list"></div>
+      </div>
+    </section>
+
+    <!-- Step 2: Result Card -->
+    <section id="result-section" class="card result-card" aria-live="polite" hidden>
+      <div id="verdict-banner" class="verdict-banner">
+        <div class="verdict-top">
+          <div class="verdict-icon" id="verdict-icon" aria-hidden="true">🛡️</div>
+          <div class="verdict-titles">
+            <h2 id="verdict-title"></h2>
+            <p id="verdict-summary"></p>
+          </div>
+        </div>
+
+        <div class="verdict-meta">
+          <div class="score-pill">
+            <span data-i18n="riskScoreLabel">Risk Score:</span>
+            <strong id="risk-score-text">0 / 100</strong>
+          </div>
+          <div class="lang-pill">
+            <span data-i18n="detectedLangLabel">Detected:</span>
+            <strong id="detected-langs-text">Kannada</strong>
+          </div>
+          <button type="button" id="speak-verdict-btn" class="btn btn-speak">
+            <span aria-hidden="true">🔊</span>
+            <span data-i18n="listenBtn">Listen / Read Aloud</span>
+          </button>
+        </div>
+
+        <div class="meter-track" aria-hidden="true">
+          <div id="meter-fill" class="meter-fill"></div>
+        </div>
+      </div>
+
+      <div class="result-grid">
+        <div class="subcard">
+          <h3 data-i18n="whyFlaggedTitle">Why we gave this result</h3>
+          <ul id="reasons-list" class="reasons-list"></ul>
+        </div>
+
+        <div class="subcard">
+          <h3 data-i18n="nextStepsTitle">What you should do now</h3>
+          <ol id="next-steps-list" class="steps-list"></ol>
+        </div>
+      </div>
+
+      <div id="highlighted-box" class="subcard highlighted-box" hidden>
+        <h3 data-i18n="highlightedTitle">Suspicious words &amp; links found in the message</h3>
+        <div id="highlighted-message" class="highlighted-message"></div>
+      </div>
+    </section>
+
+    <!-- Helpline & Safety Reminder -->
+    <section class="card helpline-card" aria-labelledby="helpline-heading">
+      <div class="helpline-content">
+        <div class="helpline-icon" aria-hidden="true">📞</div>
+        <div>
+          <h2 id="helpline-heading" data-i18n="helplineTitle">Need Help or Lost Money?</h2>
+          <p data-i18n="helplineDesc">
+            Never share OTP, UPI PIN, or install apps like AnyDesk when someone calls you. If you suspect fraud or lost money, call the National Cyber Crime Helpline right away:
+          </p>
+        </div>
+        <div class="helpline-number-box">
+          <span class="helpline-tag" data-i18n="helplineTag">24×7 Toll-Free</span>
+          <a href="tel:1930" class="helpline-number">1930</a>
+          <span class="helpline-web">cybercrime.gov.in</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Recent Checks -->
+    <section id="history-section" class="card history-card" hidden>
+      <div class="history-header">
+        <h2 data-i18n="historyTitle">Recent Checks on This Device</h2>
+        <button type="button" id="clear-history-btn" class="btn btn-outline btn-small" data-i18n="clearHistoryBtn">
+          Clear History
+        </button>
+      </div>
+      <div id="history-list" class="history-list"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p data-i18n="footerNote">
+        NammaShield analyzes messages locally for safety signs. When in doubt, always ask a trusted family member or visit your bank branch.
+      </p>
+    </div>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
