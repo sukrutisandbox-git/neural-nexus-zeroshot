@@ -226,6 +226,18 @@ class PhishingAnalyzerHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def do_HEAD(self) -> None:
+        parsed = urlparse(self.path)
+        route = parsed.path
+        if route in ("/", "", "/api/health"):
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "application/json" if route == "/api/health" else "text/html; charset=utf-8")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            return
+        self.send_response(HTTPStatus.NOT_FOUND)
+        self.end_headers()
+
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
         route = parsed.path
@@ -332,7 +344,12 @@ def create_server(host: str = "127.0.0.1", port: int = 8000) -> ThreadingHTTPSer
 
 
 def main() -> None:
-    host = os.environ.get("HOST", "127.0.0.1")
+    is_cloud = any(
+        os.environ.get(var)
+        for var in ("PORT", "RENDER", "RAILWAY_ENVIRONMENT", "FLY_APP_NAME", "DYNO", "K_SERVICE")
+    )
+    default_host = "0.0.0.0" if is_cloud else "127.0.0.1"
+    host = os.environ.get("HOST", default_host).strip() or default_host
     port = int(os.environ.get("PORT", "8000"))
     server = create_server(host=host, port=port)
     print(f"NammaShield running at http://{host}:{port}")

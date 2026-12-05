@@ -133,6 +133,10 @@ class TestBackendAPI(unittest.TestCase):
         self.assertEqual(data["status"], "ok")
         self.assertIn("Kannada", data["languages_supported"])
 
+        head_req = urllib.request.Request(self._url("/api/health"), method="HEAD")
+        with urllib.request.urlopen(head_req) as head_resp:
+            self.assertEqual(head_resp.status, 200)
+
     def test_samples_endpoint(self):
         with urllib.request.urlopen(self._url("/api/samples")) as resp:
             self.assertEqual(resp.status, 200)

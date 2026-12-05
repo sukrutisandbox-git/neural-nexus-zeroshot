@@ -203,25 +203,25 @@ Because `server.py` reads `HOST` and `PORT` from environment variables and needs
 > [!IMPORTANT]
 > **Always deploy behind HTTPS in production.** Modern browsers require HTTPS for the **Paste from Clipboard** button and **Voice Input (Microphone)** to work on public websites.
 
-### Option A: Deploy on Render (Free Tier / Easiest)
-1. Push your code to GitHub (already done).
-2. Create a free account at https://render.com and click **New + → Web Service**.
-3. Connect your `neural-nexus-zeroshot` GitHub repository.
-4. Configure the service:
-   - **Runtime**: `Python 3`
-   - **Build Command**: *(leave empty, or `python --version`)*
-   - **Start Command**:
-     ```bash
-     HOST=0.0.0.0 python server.py
-     ```
-5. Click **Create Web Service**. Render automatically injects `$PORT` and gives you an `https://...onrender.com` URL!
+### Option A: Deploy on Render (1-Click Blueprint via `render.yaml`)
+The repo already includes `render.yaml`, `requirements.txt`, `runtime.txt`, and `Procfile`, and `server.py` automatically binds `0.0.0.0:$PORT` in cloud environments!
+1. Create a free account at https://render.com.
+2. Click **New + → Blueprint** (or **Web Service**) and connect your `neural-nexus-zeroshot` GitHub repository.
+3. Render reads `render.yaml` automatically (`pip install -r requirements.txt` → `python server.py`, health check `/api/health`).
+4. Paste your `GEMINI_API_KEY` when prompted (optional—the app still works offline without it) and deploy for an `https://...onrender.com` URL!
 
 ### Option B: Deploy on Railway
 1. Connect your GitHub repo at https://railway.app.
-2. Add environment variable `HOST=0.0.0.0`.
-3. Set the start command to `python server.py`.
+2. Railway auto-detects `requirements.txt` + `Procfile` (`web: python server.py`) and injects `$PORT`.
+3. Optionally add `GEMINI_API_KEY` under **Variables**.
 
-### Option C: Deploy on a Linux VPS (Ubuntu + systemd + Nginx HTTPS)
+### Option C: Deploy Anywhere with Docker (`Dockerfile`)
+```bash
+docker build -t nammashield .
+docker run -p 8000:8000 -e GEMINI_API_KEY="your-key" nammashield
+```
+
+### Option D: Deploy on a Linux VPS (Ubuntu + systemd + Nginx HTTPS)
 1. Clone the repo onto the server (e.g., `/opt/nammashield`).
 2. Create a systemd service `/etc/systemd/system/nammashield.service`:
    ```ini
