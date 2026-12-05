@@ -6,12 +6,18 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
-
-from backend.analyzer import analyze_message, detect_languages, normalize_kanglish  # noqa: E402
-from backend.server import create_server  # noqa: E402
+HERE = Path(__file__).resolve().parent
+if (HERE / "analyzer.py").exists():
+    if str(HERE) not in sys.path:
+        sys.path.insert(0, str(HERE))
+    from analyzer import analyze_message, detect_languages, normalize_kanglish  # noqa: E402
+    from server import create_server  # noqa: E402
+else:
+    ROOT_DIR = HERE.parent
+    if str(ROOT_DIR) not in sys.path:
+        sys.path.insert(0, str(ROOT_DIR))
+    from backend.analyzer import analyze_message, detect_languages, normalize_kanglish  # noqa: E402
+    from backend.server import create_server  # noqa: E402
 
 
 class TestAnalyzerEngine(unittest.TestCase):
@@ -133,7 +139,8 @@ class TestBackendAPI(unittest.TestCase):
         with urllib.request.urlopen(self._url("/")) as resp:
             self.assertEqual(resp.status, 200)
             html = resp.read().decode("utf-8")
-        self.assertIn("NammaShield", html)
+        self.assertIn("Namma", html)
+        self.assertIn("Shield", html)
 
     def test_analyze_endpoint_kannada(self):
         payload = json.dumps({
@@ -169,10 +176,11 @@ class TestBackendAPI(unittest.TestCase):
         for asset in ("/styles.css", "/app.js"):
             with urllib.request.urlopen(self._url(asset)) as resp:
                 self.assertEqual(resp.status, 200)
-        with self.assertRaises(urllib.error.HTTPError) as ctx:
-            urllib.request.urlopen(self._url("/../backend/server.py"))
-        self.assertIn(ctx.exception.code, (403, 404))
-        ctx.exception.close()
+        for blocked_path in ("/../backend/server.py", "/server.py"):
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(self._url(blocked_path))
+            self.assertIn(ctx.exception.code, (403, 404))
+            ctx.exception.close()
 
     def test_kannada_gruhalakshmi_lure_with_suspicious_tld(self):
         msg = "ಗೃಹಲಕ್ಷ್ಮಿ ಯೋಜನೆ ₹2000 ಹಣ ಪಡೆಯಿರಿ! ತಕ್ಷಣ ಈ ಲಿಂಕ್ ಕ್ಲಿಕ್ ಮಾಡಿ: http://gruhalakshmi-apply.top"

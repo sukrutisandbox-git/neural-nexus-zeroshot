@@ -19,15 +19,24 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-# Ensure sibling imports work whether launched as `python backend/server.py` or imported as `backend.server`
-BASE_DIR = Path(__file__).resolve().parent.parent
-if str(BASE_DIR) not in sys.path:
-    sys.path.insert(0, str(BASE_DIR))
+# Support both nested layout (backend/ + frontend/) and flat root layout
+HERE = Path(__file__).resolve().parent
+if (HERE / "index.html").exists() and (HERE / "analyzer.py").exists():
+    BASE_DIR = HERE
+    if str(BASE_DIR) not in sys.path:
+        sys.path.insert(0, str(BASE_DIR))
+    from analyzer import analyze_message  # noqa: E402
+    from samples import SAMPLE_MESSAGES  # noqa: E402
+    FRONTEND_DIR = HERE
+else:
+    BASE_DIR = HERE.parent
+    if str(BASE_DIR) not in sys.path:
+        sys.path.insert(0, str(BASE_DIR))
+    from backend.analyzer import analyze_message  # noqa: E402
+    from backend.samples import SAMPLE_MESSAGES  # noqa: E402
+    FRONTEND_DIR = BASE_DIR / "frontend"
 
-from backend.analyzer import analyze_message  # noqa: E402
-from backend.samples import SAMPLE_MESSAGES  # noqa: E402
-
-FRONTEND_DIR = BASE_DIR / "frontend"
+ALLOWED_STATIC_FILES = {"index.html", "styles.css", "app.js"}
 MAX_REQUEST_BYTES = 32 * 1024  # 32 KB limit per message payload
 
 
@@ -125,6 +134,10 @@ class PhishingAnalyzerHandler(BaseHTTPRequestHandler):
             return
 
         rel = route.lstrip("/")
+        if rel not in ALLOWED_STATIC_FILES:
+            self._send_json(HTTPStatus.FORBIDDEN, {"error": "Forbidden"})
+            return
+
         target = (FRONTEND_DIR / rel).resolve()
         try:
             target.relative_to(FRONTEND_DIR.resolve())
