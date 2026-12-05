@@ -120,13 +120,23 @@ Open your browser and visit:
 http://127.0.0.1:8000
 ```
 
-### Optional Environment Variables
+### Optional Environment Variables (Including AI Accuracy Boost)
 | Variable | Default | Description |
 | :--- | :--- | :--- |
 | `HOST` | `127.0.0.1` | Address to bind. Set to `0.0.0.0` when deploying to cloud/VPS. |
 | `PORT` | `8000` | Port to listen on. Cloud hosts inject `$PORT` automatically. |
-| `GEMINI_API_KEY` | *(unset)* | Optional Google Gemini API key for AI second-opinion notes when `use_ai: true` is sent to `/api/analyze`. |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Gemini model name used if `GEMINI_API_KEY` is set. |
+| `GEMINI_API_KEY` | *(unset)* | Optional **Google Gemini API** key (free tier at https://aistudio.google.com) to enable the **Hybrid AI Deep Check** (`hybrid_ai`). |
+| `GROQ_API_KEY` | *(unset)* | Optional **Groq API** key (uses `llama-3.3-70b-versatile` by default). |
+| `OPENAI_API_KEY` | *(unset)* | Optional **OpenAI** (or OpenAI-compatible) API key. |
+| `AI_MODEL` / `GEMINI_MODEL` | `gemini-2.5-flash` | Override the AI model name. |
+| `AI_BASE_URL` | OpenAI URL | Override the chat completions URL for custom OpenAI-compatible providers. |
+
+To run locally with Gemini AI enabled:
+```powershell
+$env:GEMINI_API_KEY="your-api-key-here"
+python server.py
+```
+If no AI key is set (or if offline), NammaShield seamlessly runs in **`rules_only`** mode with zero errors.
 
 ---
 

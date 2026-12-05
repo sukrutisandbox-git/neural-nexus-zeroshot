@@ -89,6 +89,14 @@
 
       <div id="status-banner" class="inline-notice" role="status" aria-live="polite" hidden></div>
 
+      <div class="ai-mode-bar" id="ai-mode-bar">
+        <label class="ai-toggle-label" for="use-ai-checkbox">
+          <input type="checkbox" id="use-ai-checkbox" checked />
+          <span data-i18n="aiToggleLabel">✨ AI Deep Check (higher accuracy for mixed languages)</span>
+        </label>
+        <span id="ai-provider-pill" class="ai-provider-pill">Offline Rules Active</span>
+      </div>
+
       <div class="check-action-row">
         <button type="button" id="analyze-btn" class="btn btn-primary btn-huge">
           <span aria-hidden="true">🔍</span>
@@ -122,6 +130,10 @@
             <span data-i18n="detectedLangLabel">Detected:</span>
             <strong id="detected-langs-text">Kannada</strong>
           </div>
+          <div class="lang-pill">
+            <span data-i18n="analysisModeLabel">Mode:</span>
+            <strong id="analysis-mode-text">Local Rules</strong>
+          </div>
           <button type="button" id="speak-verdict-btn" class="btn btn-speak">
             <span aria-hidden="true">🔊</span>
             <span data-i18n="listenBtn">Listen / Read Aloud</span>
@@ -131,6 +143,14 @@
         <div class="meter-track" aria-hidden="true">
           <div id="meter-fill" class="meter-fill"></div>
         </div>
+      </div>
+
+      <div id="ai-insight-box" class="subcard ai-insight-box" hidden>
+        <div class="ai-insight-header">
+          <h3 data-i18n="aiInsightTitle">✨ AI Second Opinion</h3>
+          <span id="ai-intent-badge" class="ai-intent-badge"></span>
+        </div>
+        <p id="ai-insight-text" class="ai-insight-text"></p>
       </div>
 
       <div class="result-grid">

@@ -22,6 +22,9 @@
       samplesTitle: "Try a sample message:",
       riskScoreLabel: "Risk Score:",
       detectedLangLabel: "Detected:",
+      analysisModeLabel: "Mode:",
+      aiToggleLabel: "✨ AI Deep Check (higher accuracy for mixed languages)",
+      aiInsightTitle: "✨ AI Second Opinion",
       listenBtn: "Listen / Read Aloud",
       stopListenBtn: "Stop Listening",
       whyFlaggedTitle: "Why we gave this result",
@@ -63,6 +66,9 @@
       samplesTitle: "ಉದಾಹರಣೆ ಸಂದೇಶಗಳನ್ನು ಒತ್ತಿ ಪರೀಕ್ಷಿಸಿ:",
       riskScoreLabel: "ಅಪಾಯದ ಮಟ್ಟ:",
       detectedLangLabel: "ಗುರುತಿಸಿದ ಭಾಷೆ:",
+      analysisModeLabel: "ವಿಧಾನ:",
+      aiToggleLabel: "✨ AI ಆಳವಾದ ಪರಿಶೀಲನೆ (ಹೆಚ್ಚಿನ ನಿಖರತೆಗಾಗಿ)",
+      aiInsightTitle: "✨ AI ವಿಶ್ಲೇಷಣೆ (AI Second Opinion)",
       listenBtn: "ಕೇಳಿಸಿಕೊಳ್ಳಿ (Read Aloud)",
       stopListenBtn: "ನಿಲ್ಲಿಸಿ (Stop)",
       whyFlaggedTitle: "ನಾವು ಈ ಫಲಿತಾಂಶ ಏಕೆ ನೀಡಿದ್ದೇವೆ?",
@@ -105,6 +111,9 @@
       samplesTitle: "Ondu sample message try madi:",
       riskScoreLabel: "Risk Score:",
       detectedLangLabel: "Language:",
+      analysisModeLabel: "Mode:",
+      aiToggleLabel: "✨ AI Deep Check (Jasti accuracy ge)",
+      aiInsightTitle: "✨ AI Abhipraya (AI Second Opinion)",
       listenBtn: "Keli (Read Aloud)",
       stopListenBtn: "Nillisi (Stop)",
       whyFlaggedTitle: "Naavu ee result yake kottideve?",
@@ -158,6 +167,12 @@
   const verdictSummary = document.getElementById("verdict-summary");
   const riskScoreText = document.getElementById("risk-score-text");
   const detectedLangsText = document.getElementById("detected-langs-text");
+  const analysisModeText = document.getElementById("analysis-mode-text");
+  const useAiCheckbox = document.getElementById("use-ai-checkbox");
+  const aiProviderPill = document.getElementById("ai-provider-pill");
+  const aiInsightBox = document.getElementById("ai-insight-box");
+  const aiIntentBadge = document.getElementById("ai-intent-badge");
+  const aiInsightText = document.getElementById("ai-insight-text");
   const meterFill = document.getElementById("meter-fill");
   const reasonsList = document.getElementById("reasons-list");
   const nextStepsList = document.getElementById("next-steps-list");
@@ -291,6 +306,22 @@
     verdictSummary.textContent = data.summary[state.lang] || data.summary.en;
     riskScoreText.textContent = `${data.risk_score} / 100`;
     detectedLangsText.textContent = (data.detected_languages || []).join(", ");
+    if (analysisModeText) {
+      analysisModeText.textContent =
+        data.analysis_mode === "hybrid_ai"
+          ? `✨ Rules + ${(data.ai_analysis && data.ai_analysis.provider) || "AI"}`
+          : "🛡️ Local Rules";
+    }
+    if (aiInsightBox) {
+      const ai = data.ai_analysis;
+      if (ai && ai.reasoning) {
+        aiInsightBox.hidden = false;
+        aiIntentBadge.textContent = ai.intent || `${ai.provider} (${ai.ai_risk_score}/100)`;
+        aiInsightText.textContent = ai.reasoning[state.lang] || ai.reasoning.en || "";
+      } else {
+        aiInsightBox.hidden = true;
+      }
+    }
     meterFill.style.width = `${Math.max(8, data.risk_score)}%`;
     refreshVoices();
 
@@ -416,10 +447,11 @@
     if (checkSpan) checkSpan.textContent = t("checkingBtn");
 
     try {
+      const useAi = useAiCheckbox ? useAiCheckbox.checked : true;
       const resp = await fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, ui_lang: state.lang }),
+        body: JSON.stringify({ message: text, ui_lang: state.lang, use_ai: useAi }),
       });
       const data = await resp.json();
       if (!resp.ok) {
@@ -739,6 +771,24 @@
     renderHistory();
   });
 
+  async function loadHealthStatus() {
+    if (!aiProviderPill) return;
+    try {
+      const resp = await fetch("/api/health");
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (data.ai_enrichment_enabled && data.ai_provider) {
+        aiProviderPill.textContent = `✨ ${data.ai_provider} AI Connected`;
+        aiProviderPill.classList.add("active");
+      } else {
+        aiProviderPill.textContent = "🛡️ Offline Rules Only (No AI Key Set)";
+        aiProviderPill.classList.remove("active");
+      }
+    } catch (_err) {
+      // Ignore quietly
+    }
+  }
+
   // Init
   if ("speechSynthesis" in window) {
     refreshVoices();
@@ -747,5 +797,6 @@
   applyFontSize(state.fontSize);
   applyLanguage(state.lang);
   setupVoiceInput();
+  loadHealthStatus();
   loadSamples();
 })();
