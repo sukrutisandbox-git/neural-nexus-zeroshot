@@ -137,6 +137,8 @@
     lastMessage: "",
     history: JSON.parse(localStorage.getItem("sc_history") || "[]"),
     speaking: false,
+    voices: [],
+    currentUtterance: null,
   };
 
   // DOM Elements
@@ -222,6 +224,7 @@
     }
 
     messageInput.placeholder = t("placeholder");
+    updateSpeakButtonVisibility();
     renderSamples();
     if (state.lastResult) {
       renderResult(state.lastResult, state.lastMessage);
@@ -288,6 +291,7 @@
     riskScoreText.textContent = `${data.risk_score} / 100`;
     detectedLangsText.textContent = (data.detected_languages || []).join(", ");
     meterFill.style.width = `${Math.max(8, data.risk_score)}%`;
+    refreshVoices();
 
     reasonsList.innerHTML = "";
     if (data.reasons && data.reasons.length > 0) {
@@ -460,12 +464,66 @@
     }
   }
 
-  // Read Aloud (Text-to-Speech)
+  // Read Aloud (Text-to-Speech) with Kannada & Indian English voice prioritization
+  function refreshVoices() {
+    if (!("speechSynthesis" in window)) return [];
+    state.voices = window.speechSynthesis.getVoices() || [];
+    updateSpeakButtonVisibility();
+    return state.voices;
+  }
+
+  function findKannadaVoice(voices) {
+    const list = voices && voices.length ? voices : refreshVoices();
+    const isKn = (v) =>
+      v.lang.toLowerCase().startsWith("kn") ||
+      v.name.toLowerCase().includes("kannada");
+    return (
+      list.find((v) => isKn(v) && /natural|online|google/i.test(v.name)) ||
+      list.find(isKn) ||
+      null
+    );
+  }
+
+  function findIndianEnglishVoice(voices) {
+    const list = voices && voices.length ? voices : refreshVoices();
+    const isEnIn = (v) => {
+      const lang = v.lang.toLowerCase().replace("_", "-");
+      const name = v.name.toLowerCase();
+      return (
+        lang === "en-in" ||
+        name.includes("india") ||
+        /\b(neerja|prabhat|heera|ravi|veena|rishi|aditi|raveena)\b/i.test(name)
+      );
+    };
+    return (
+      list.find((v) => isEnIn(v) && /natural|online|google/i.test(v.name)) ||
+      list.find(isEnIn) ||
+      list.find((v) => v.lang.toLowerCase().replace("_", "-").startsWith("en-gb")) ||
+      list.find((v) => v.lang.toLowerCase().startsWith("en")) ||
+      null
+    );
+  }
+
+  function updateSpeakButtonVisibility() {
+    if (!speakVerdictBtn) return;
+    if (!("speechSynthesis" in window)) {
+      speakVerdictBtn.hidden = true;
+      return;
+    }
+    if (state.lang === "kn") {
+      // Only show Listen in Kannada mode if the browser has a Kannada voice available
+      speakVerdictBtn.hidden = !findKannadaVoice(state.voices);
+    } else {
+      speakVerdictBtn.hidden = false;
+    }
+  }
+
   function stopSpeaking() {
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
     state.speaking = false;
+    state.currentUtterance = null;
     const span = speakVerdictBtn.querySelector("[data-i18n]");
     if (span) span.textContent = t("listenBtn");
   }
@@ -478,28 +536,45 @@
       return;
     }
 
-    const r = state.lastResult;
-    const title = r.verdict[state.lang] || r.verdict.en;
-    const summary = r.summary[state.lang] || r.summary.en;
-    const utterance = new SpeechSynthesisUtterance(`${title}. ${summary}`);
-    utterance.rate = 0.9; // Slightly slower for clarity
-    utterance.lang = state.lang === "kn" ? "kn-IN" : "en-IN";
+    const voices = refreshVoices();
+    const isKnMode = state.lang === "kn";
+    const chosenVoice = isKnMode
+      ? findKannadaVoice(voices)
+      : findIndianEnglishVoice(voices);
 
-    const voices = window.speechSynthesis.getVoices();
-    const preferredVoice = voices.find((v) =>
-      v.lang.toLowerCase().startsWith(state.lang === "kn" ? "kn" : "en")
-    );
-    if (preferredVoice) {
-      utterance.voice = preferredVoice;
+    if (isKnMode && !chosenVoice) {
+      updateSpeakButtonVisibility();
+      return;
+    }
+
+    const r = state.lastResult;
+    const title = (r.verdict[state.lang] || r.verdict.en).replace(/—/g, ", ");
+    const summary = (r.summary[state.lang] || r.summary.en).replace(/—/g, ", ");
+    const utterance = new SpeechSynthesisUtterance(`${title}. ${summary}`);
+    utterance.rate = isKnMode ? 0.9 : 0.88;
+    utterance.pitch = 1.0;
+    utterance.lang = isKnMode
+      ? (chosenVoice && chosenVoice.lang) || "kn-IN"
+      : (chosenVoice && chosenVoice.lang) || "en-IN";
+
+    if (chosenVoice) {
+      utterance.voice = chosenVoice;
     }
 
     utterance.onend = () => stopSpeaking();
     utterance.onerror = () => stopSpeaking();
 
+    state.currentUtterance = utterance;
     state.speaking = true;
     const span = speakVerdictBtn.querySelector("[data-i18n]");
     if (span) span.textContent = t("stopListenBtn");
-    window.speechSynthesis.speak(utterance);
+
+    window.speechSynthesis.cancel();
+    setTimeout(() => {
+      if (state.speaking && state.currentUtterance === utterance) {
+        window.speechSynthesis.speak(utterance);
+      }
+    }, 60);
   }
 
   // Voice Dictation (where supported)
@@ -581,6 +656,10 @@
   });
 
   // Init
+  if ("speechSynthesis" in window) {
+    refreshVoices();
+    window.speechSynthesis.onvoiceschanged = refreshVoices;
+  }
   applyFontSize(state.fontSize);
   applyLanguage(state.lang);
   setupVoiceInput();
