@@ -39,7 +39,7 @@
       emptyMessageError: "Please paste or type a message first, or tap one of the sample messages below.",
       pasteFailedError:
         "Could not paste automatically. Please long-press inside the white box and tap 'Paste'.",
-      pastedOk: "Message pasted! Now tap the big blue button below to check it.",
+      pastedOk: "Message pasted! Now tap the big red button below to check it.",
       noRedFlags: "No common scam words or dangerous links were found in this message.",
       serverError: "Could not reach the checker service. Please make sure the backend server is running.",
     },
@@ -81,7 +81,7 @@
         "ದಯವಿಟ್ಟು ಮೊದಲು ಸಂದೇಶವನ್ನು ಇಲ್ಲಿ ಹಾಕಿ, ಅಥವಾ ಕೆಳಗಿನ ಉದಾಹರಣೆಗಳಲ್ಲಿ ಒಂದನ್ನು ಒತ್ತಿ.",
       pasteFailedError:
         "ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಪೇಸ್ಟ್ ಆಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಬಿಳಿ ಬಾಕ್ಸ್ ಒಳಗೆ ಒತ್ತಿ ಹಿಡಿದು 'Paste' ಆಯ್ಕೆಮಾಡಿ.",
-      pastedOk: "ಸಂದೇಶ ಪೇಸ್ಟ್ ಆಗಿದೆ! ಈಗ ಕೆಳಗಿನ ನೀಲಿ ಬಟನ್ ಒತ್ತಿ ಪರಿಶೀಲಿಸಿ.",
+      pastedOk: "ಸಂದೇಶ ಪೇಸ್ಟ್ ಆಗಿದೆ! ಈಗ ಕೆಳಗಿನ ಕೆಂಪು ಬಟನ್ ಒತ್ತಿ ಪರಿಶೀಲಿಸಿ.",
       noRedFlags: "ಈ ಸಂದೇಶದಲ್ಲಿ ಸಾಮಾನ್ಯ ವಂಚನೆಯ ಪದಗಳು ಅಥವಾ ಅಪಾಯಕಾರಿ ಲಿಂಕ್‌ಗಳು ಕಂಡುಬಂದಿಲ್ಲ.",
       serverError: "ಸರ್ವರ್ ಸಂಪರ್ಕಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಬ್ಯಾಕ್‌ಎಂಡ್ ಸರ್ವರ್ ಚಾಲನೆಯಲ್ಲಿದೆಯೇ ನೋಡಿ.",
     },
@@ -123,7 +123,7 @@
         "Dayavittu modalu message illi paste madi, athava kelagina sample button ottiri.",
       pasteFailedError:
         "Automatic paste aaglilla. White box olage long-press madi 'Paste' ottiri.",
-      pastedOk: "Message paste aagide! Eega kelagina blue button ottiri.",
+      pastedOk: "Message paste aagide! Eega kelagina red button ottiri.",
       noRedFlags: "Ee message nalli yavude common scam words athava dangerous links siglilla.",
       serverError: "Server connect aaglilla. Backend server run aaguttideya check madi.",
     },
@@ -139,6 +139,7 @@
     speaking: false,
     voices: [],
     currentUtterance: null,
+    speechWatchdog: null,
   };
 
   // DOM Elements
@@ -472,21 +473,25 @@
     return state.voices;
   }
 
-  function findKannadaVoice(voices) {
+  function findKannadaVoice(voices, localOnly = false) {
     const list = voices && voices.length ? voices : refreshVoices();
     const isKn = (v) =>
-      v.lang.toLowerCase().startsWith("kn") ||
-      v.name.toLowerCase().includes("kannada");
+      (v.lang.toLowerCase().startsWith("kn") ||
+        v.name.toLowerCase().includes("kannada")) &&
+      (!localOnly || v.localService);
     return (
+      list.find((v) => isKn(v) && v.localService) ||
       list.find((v) => isKn(v) && /natural|online|google/i.test(v.name)) ||
       list.find(isKn) ||
       null
     );
   }
 
-  function findIndianEnglishVoice(voices) {
+  function findIndianEnglishVoice(voices, localOnly = false) {
     const list = voices && voices.length ? voices : refreshVoices();
+    const matchesFilter = (v) => !localOnly || v.localService;
     const isEnIn = (v) => {
+      if (!matchesFilter(v)) return false;
       const lang = v.lang.toLowerCase().replace("_", "-");
       const name = v.name.toLowerCase();
       return (
@@ -496,29 +501,29 @@
       );
     };
     return (
+      list.find((v) => isEnIn(v) && v.localService) ||
       list.find((v) => isEnIn(v) && /natural|online|google/i.test(v.name)) ||
       list.find(isEnIn) ||
-      list.find((v) => v.lang.toLowerCase().replace("_", "-").startsWith("en-gb")) ||
-      list.find((v) => v.lang.toLowerCase().startsWith("en")) ||
+      list.find((v) => matchesFilter(v) && v.lang.toLowerCase().replace("_", "-").startsWith("en-gb")) ||
+      list.find((v) => matchesFilter(v) && v.lang.toLowerCase().startsWith("en")) ||
       null
     );
   }
 
   function updateSpeakButtonVisibility() {
     if (!speakVerdictBtn) return;
-    if (!("speechSynthesis" in window)) {
-      speakVerdictBtn.hidden = true;
-      return;
-    }
-    if (state.lang === "kn") {
-      // Only show Listen in Kannada mode if the browser has a Kannada voice available
-      speakVerdictBtn.hidden = !findKannadaVoice(state.voices);
-    } else {
-      speakVerdictBtn.hidden = false;
+    speakVerdictBtn.hidden = !("speechSynthesis" in window);
+  }
+
+  function clearSpeechWatchdog() {
+    if (state.speechWatchdog) {
+      clearTimeout(state.speechWatchdog);
+      state.speechWatchdog = null;
     }
   }
 
   function stopSpeaking() {
+    clearSpeechWatchdog();
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
@@ -526,6 +531,69 @@
     state.currentUtterance = null;
     const span = speakVerdictBtn.querySelector("[data-i18n]");
     if (span) span.textContent = t("listenBtn");
+  }
+
+  function speakWithFallback(attempts) {
+    if (!attempts.length) {
+      stopSpeaking();
+      return;
+    }
+
+    const [current, ...rest] = attempts;
+    const utterance = new SpeechSynthesisUtterance(current.text);
+    utterance.rate = current.rate;
+    utterance.pitch = 1.0;
+    utterance.lang = current.lang;
+    if (current.voice) {
+      utterance.voice = current.voice;
+    }
+
+    let started = false;
+    clearSpeechWatchdog();
+
+    const triggerFallback = () => {
+      clearSpeechWatchdog();
+      if (!state.speaking || state.currentUtterance !== utterance) return;
+      if (rest.length > 0) {
+        window.speechSynthesis.cancel();
+        speakWithFallback(rest);
+      } else {
+        stopSpeaking();
+      }
+    };
+
+    utterance.onstart = () => {
+      started = true;
+      clearSpeechWatchdog();
+    };
+    utterance.onend = () => {
+      if (state.currentUtterance === utterance) {
+        stopSpeaking();
+      }
+    };
+    utterance.onerror = () => {
+      if (!started && rest.length > 0) {
+        triggerFallback();
+      } else if (state.currentUtterance === utterance) {
+        stopSpeaking();
+      }
+    };
+
+    state.currentUtterance = utterance;
+    // Only cancel if already speaking/pending to preserve synchronous user-gesture audio playback
+    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+      window.speechSynthesis.cancel();
+    }
+    window.speechSynthesis.speak(utterance);
+
+    // Watchdog: if cloud/regional TTS stays silent (no onstart within 1.1s), fall back automatically
+    if (rest.length > 0) {
+      state.speechWatchdog = setTimeout(() => {
+        if (!started) {
+          triggerFallback();
+        }
+      }, 1100);
+    }
   }
 
   function speakVerdict() {
@@ -537,44 +605,60 @@
     }
 
     const voices = refreshVoices();
-    const isKnMode = state.lang === "kn";
-    const chosenVoice = isKnMode
-      ? findKannadaVoice(voices)
-      : findIndianEnglishVoice(voices);
-
-    if (isKnMode && !chosenVoice) {
-      updateSpeakButtonVisibility();
-      return;
-    }
-
     const r = state.lastResult;
-    const title = (r.verdict[state.lang] || r.verdict.en).replace(/—/g, ", ");
-    const summary = (r.summary[state.lang] || r.summary.en).replace(/—/g, ", ");
-    const utterance = new SpeechSynthesisUtterance(`${title}. ${summary}`);
-    utterance.rate = isKnMode ? 0.9 : 0.88;
-    utterance.pitch = 1.0;
-    utterance.lang = isKnMode
-      ? (chosenVoice && chosenVoice.lang) || "kn-IN"
-      : (chosenVoice && chosenVoice.lang) || "en-IN";
+    const clean = (txt) => (txt || "").replace(/—/g, ", ");
 
-    if (chosenVoice) {
-      utterance.voice = chosenVoice;
+    const knText = `${clean(r.verdict.kn)}. ${clean(r.summary.kn)}`;
+    const kgText = `${clean(r.verdict.kanglish)}. ${clean(r.summary.kanglish)}`;
+    const enText = `${clean(r.verdict.en)}. ${clean(r.summary.en)}`;
+
+    const knVoice = findKannadaVoice(voices);
+    const inVoice = findIndianEnglishVoice(voices);
+    const localInOrEnVoice = findIndianEnglishVoice(voices, true);
+
+    const attempts = [];
+    if (state.lang === "kn") {
+      if (knVoice) {
+        attempts.push({ text: knText, lang: knVoice.lang || "kn-IN", voice: knVoice, rate: 0.9 });
+      }
+      // Fallback if browser Kannada TTS fails or stays silent: speak Kanglish in Indian tone
+      attempts.push({
+        text: kgText,
+        lang: (inVoice && inVoice.lang) || "en-IN",
+        voice: inVoice,
+        rate: 0.88,
+      });
+      if (localInOrEnVoice && localInOrEnVoice !== inVoice) {
+        attempts.push({
+          text: kgText,
+          lang: localInOrEnVoice.lang || "en-IN",
+          voice: localInOrEnVoice,
+          rate: 0.88,
+        });
+      }
+    } else {
+      const targetText = state.lang === "kanglish" ? kgText : enText;
+      attempts.push({
+        text: targetText,
+        lang: (inVoice && inVoice.lang) || "en-IN",
+        voice: inVoice,
+        rate: 0.88,
+      });
+      if (localInOrEnVoice && localInOrEnVoice !== inVoice) {
+        attempts.push({
+          text: targetText,
+          lang: localInOrEnVoice.lang || "en-IN",
+          voice: localInOrEnVoice,
+          rate: 0.88,
+        });
+      }
     }
 
-    utterance.onend = () => stopSpeaking();
-    utterance.onerror = () => stopSpeaking();
-
-    state.currentUtterance = utterance;
     state.speaking = true;
     const span = speakVerdictBtn.querySelector("[data-i18n]");
     if (span) span.textContent = t("stopListenBtn");
 
-    window.speechSynthesis.cancel();
-    setTimeout(() => {
-      if (state.speaking && state.currentUtterance === utterance) {
-        window.speechSynthesis.speak(utterance);
-      }
-    }, 60);
+    speakWithFallback(attempts);
   }
 
   // Voice Dictation (where supported)
