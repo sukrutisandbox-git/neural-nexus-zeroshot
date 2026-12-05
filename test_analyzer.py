@@ -199,6 +199,10 @@ class TestBackendAPI(unittest.TestCase):
         res_en = analyze_message(en_msg)
         self.assertEqual(res_en["risk_level"], "danger")
         self.assertGreaterEqual(res_en["risk_score"], 60)
+        self.assertTrue(len(res_en["highlight_details"]) >= 1)
+        self.assertIn("en", res_en["highlight_details"][0])
+        self.assertIn("kn", res_en["highlight_details"][0])
+        self.assertIn("kanglish", res_en["highlight_details"][0])
 
         kn_msg = "ನಿಮ್ಮ SBI ಖಾತೆಗೆ ₹1000 ಜಮಾ ಆಗಿದೆ. ಈ ಹಣ ಪಡೆಯಲು ಕೆಳಗಿನ ಲಿಂಕ್ ಕ್ಲಿಕ್ ಮಾಡಿ"
         res_kn = analyze_message(kn_msg)

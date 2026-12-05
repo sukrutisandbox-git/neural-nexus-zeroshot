@@ -749,6 +749,27 @@ def analyze_message(message: str, ui_lang: str = "en") -> dict[str, Any]:
         if h not in unique_highlights:
             unique_highlights.append(h)
 
+    highlight_details: list[dict[str, str]] = []
+    for term in unique_highlights[:10]:
+        matching_reasons = [
+            r for r in reasons
+            if r.get("severity") != "safe" and term in r.get("matched", [])
+        ]
+        if not matching_reasons:
+            matching_reasons = [
+                r for r in reasons
+                if r.get("severity") != "safe"
+                and any(term.lower() in m.lower() or m.lower() in term.lower() for m in r.get("matched", []))
+            ]
+        if matching_reasons:
+            highlight_details.append({
+                "term": term,
+                "severity": matching_reasons[0]["severity"],
+                "en": " • ".join(dict.fromkeys(r["en"] for r in matching_reasons)),
+                "kn": " • ".join(dict.fromkeys(r["kn"] for r in matching_reasons)),
+                "kanglish": " • ".join(dict.fromkeys(r["kanglish"] for r in matching_reasons)),
+            })
+
     return {
         "risk_score": risk_score,
         "risk_level": risk_level,
@@ -757,6 +778,7 @@ def analyze_message(message: str, ui_lang: str = "en") -> dict[str, Any]:
         "summary": summary,
         "reasons": reasons,
         "highlights": unique_highlights[:10],
+        "highlight_details": highlight_details,
         "urls_found": [uf.url for uf in url_findings],
         "suspicious_urls": suspicious_urls,
         "next_steps": next_steps,
