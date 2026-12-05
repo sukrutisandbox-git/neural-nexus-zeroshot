@@ -27,6 +27,7 @@
       whyFlaggedTitle: "Why we gave this result",
       nextStepsTitle: "What you should do now",
       highlightedTitle: "Suspicious words & links found in the message",
+      highlightExplainTitle: "Why each highlighted word or link is harmful:",
       helplineTitle: "Need Help or Lost Money?",
       helplineDesc:
         "Never share OTP, UPI PIN, or install apps like AnyDesk when someone calls you. If you suspect fraud or lost money, call the National Cyber Crime Helpline right away:",
@@ -67,6 +68,7 @@
       whyFlaggedTitle: "ನಾವು ಈ ಫಲಿತಾಂಶ ಏಕೆ ನೀಡಿದ್ದೇವೆ?",
       nextStepsTitle: "ನೀವು ಈಗ ಏನು ಮಾಡಬೇಕು?",
       highlightedTitle: "ಸಂದೇಶದಲ್ಲಿ ಕಂಡುಬಂದ ಅನುಮಾನಾಸ್ಪದ ಪದಗಳು ಮತ್ತು ಲಿಂಕ್‌ಗಳು",
+      highlightExplainTitle: "ಹೈಲೈಟ್ ಮಾಡಿದ ಪದಗಳು / ಲಿಂಕ್‌ಗಳು ಏಕೆ ಅಪಾಯಕಾರಿ:",
       helplineTitle: "ಸಹಾಯ ಬೇಕೇ ಅಥವಾ ಹಣ ಕಳೆದುಕೊಂಡಿದ್ದೀರಾ?",
       helplineDesc:
         "ಯಾರೇ ಕರೆ ಮಾಡಿದರೂ OTP, UPI PIN ಹೇಳಬೇಡಿ ಮತ್ತು AnyDesk ಆ್ಯಪ್ ಹಾಕಬೇಡಿ. ವಂಚನೆಯಾಗಿದ್ದರೆ ತಕ್ಷಣ ರಾಷ್ಟ್ರೀಯ ಸೈಬರ್ ಕ್ರೈಂ ಸಹಾಯವಾಣಿಗೆ ಕರೆ ಮಾಡಿ:",
@@ -108,6 +110,7 @@
       whyFlaggedTitle: "Naavu ee result yake kottideve?",
       nextStepsTitle: "Neevu eega enu madabeku?",
       highlightedTitle: "Message nalli sikka suspicious words mattu links",
+      highlightExplainTitle: "Highlight madida words / links yake dangerous:",
       helplineTitle: "Sahaya Beka athava Hana Hogideya?",
       helplineDesc:
         "Yaru call madidaru OTP, UPI PIN helabedi mattu AnyDesk app install madabedi. Scam aagiddare takshana Cyber Crime Helpline ge call madi:",
@@ -157,6 +160,8 @@
   const nextStepsList = document.getElementById("next-steps-list");
   const highlightedBox = document.getElementById("highlighted-box");
   const highlightedMessage = document.getElementById("highlighted-message");
+  const highlightExplanationsWrap = document.getElementById("highlight-explanations-wrap");
+  const highlightExplanations = document.getElementById("highlight-explanations");
   const speakVerdictBtn = document.getElementById("speak-verdict-btn");
 
   const historySection = document.getElementById("history-section");
@@ -178,12 +183,14 @@
   }
 
   function applyFontSize(size) {
-    state.fontSize = size;
-    localStorage.setItem("sc_font_size", size);
+    const valid = ["normal", "large", "xlarge"].includes(size) ? size : "large";
+    state.fontSize = valid;
+    localStorage.setItem("sc_font_size", valid);
+    document.documentElement.classList.remove("font-normal", "font-large", "font-xlarge");
+    document.documentElement.classList.add(`font-${valid}`);
     document.body.classList.remove("font-normal", "font-large", "font-xlarge");
-    document.body.classList.add(`font-${size}`);
     document.querySelectorAll(".size-btn").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.size === size);
+      btn.classList.toggle("active", btn.dataset.size === valid);
     });
   }
 
@@ -310,9 +317,35 @@
     if (data.highlights && data.highlights.length > 0) {
       highlightedBox.hidden = false;
       highlightedMessage.innerHTML = highlightTerms(originalMessage, data.highlights);
+
+      const details = data.highlight_details || [];
+      highlightExplanations.innerHTML = "";
+      if (details.length > 0) {
+        highlightExplanationsWrap.hidden = false;
+        details.forEach((item) => {
+          const li = document.createElement("li");
+          li.className = "highlight-explain-item";
+
+          const badge = document.createElement("span");
+          badge.className = "highlight-term-badge";
+          badge.textContent = item.term;
+
+          const reasonText = document.createElement("span");
+          reasonText.className = "highlight-term-reason";
+          reasonText.textContent = item[state.lang] || item.en;
+
+          li.appendChild(badge);
+          li.appendChild(reasonText);
+          highlightExplanations.appendChild(li);
+        });
+      } else {
+        highlightExplanationsWrap.hidden = true;
+      }
     } else {
       highlightedBox.hidden = true;
       highlightedMessage.textContent = "";
+      highlightExplanationsWrap.hidden = true;
+      highlightExplanations.innerHTML = "";
     }
 
     resultSection.scrollIntoView({ behavior: "smooth", block: "nearest" });

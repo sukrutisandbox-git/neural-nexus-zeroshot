@@ -34,16 +34,21 @@
   --base-font: 19px;
 }
 
-body.font-normal {
-  --base-font: 16px;
+html {
+  font-size: 20px;
+  scroll-behavior: smooth;
 }
 
-body.font-large {
-  --base-font: 19px;
+html.font-normal {
+  font-size: 16px;
 }
 
-body.font-xlarge {
-  --base-font: 22px;
+html.font-large {
+  font-size: 20px;
+}
+
+html.font-xlarge {
+  font-size: 26px;
 }
 
 *,
@@ -52,19 +57,14 @@ body.font-xlarge {
   box-sizing: border-box;
 }
 
-html {
-  font-size: var(--base-font);
-  scroll-behavior: smooth;
-}
-
 body {
   margin: 0;
   min-height: 100vh;
   background-color: var(--bg);
   color: var(--text);
-  font-family: "Special Elite", "Courier Prime", "Noto Sans Kannada", "Courier New", monospace;
+  font-family: "Bodoni Moda", "Noto Serif Kannada", "Noto Sans Kannada", Georgia, "Times New Roman", serif;
+  font-size: 1rem;
   line-height: 1.6;
-  letter-spacing: 0.01em;
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.35s ease, background 0.35s ease;
 }
@@ -618,6 +618,57 @@ mark.risk-mark {
   padding: 2px 6px;
   border-radius: 6px;
   border: 1.5px solid #dc2626;
+}
+
+.highlight-explanations-wrap {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1.5px dashed var(--border);
+}
+
+.highlight-explain-heading {
+  margin: 0 0 10px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #7f1d1d;
+}
+
+.highlight-explanations {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.highlight-explain-item {
+  background: #ffffff;
+  border: 1.5px solid #fca5a5;
+  border-left: 5px solid var(--ka-red);
+  border-radius: 10px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.highlight-term-badge {
+  display: inline-block;
+  align-self: flex-start;
+  background: #fde047;
+  color: #7f1d1d;
+  font-weight: 800;
+  font-size: 0.92rem;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1.5px solid #dc2626;
+  word-break: break-word;
+}
+
+.highlight-term-reason {
+  font-size: 0.95rem;
+  color: var(--text);
 }
 
 /* Helpline */

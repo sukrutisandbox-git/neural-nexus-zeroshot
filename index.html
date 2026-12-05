@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="font-large">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,12 +7,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Noto+Sans+Kannada:wght@400;600;700;800&family=Special+Elite&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,700;6..96,800&family=Noto+Sans+Kannada:wght@400;600;700;800&family=Noto+Serif+Kannada:wght@500;700;800&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="/styles.css" />
 </head>
-<body class="font-large">
+<body>
   <a class="skip-link" href="#main-content">Skip to message checker</a>
 
   <header class="topbar">
@@ -148,6 +148,10 @@
       <div id="highlighted-box" class="subcard highlighted-box" hidden>
         <h3 data-i18n="highlightedTitle">Suspicious words &amp; links found in the message</h3>
         <div id="highlighted-message" class="highlighted-message"></div>
+        <div id="highlight-explanations-wrap" class="highlight-explanations-wrap" hidden>
+          <h4 class="highlight-explain-heading" data-i18n="highlightExplainTitle">Why these highlighted words/links are harmful:</h4>
+          <ul id="highlight-explanations" class="highlight-explanations"></ul>
+        </div>
       </div>
     </section>
 
