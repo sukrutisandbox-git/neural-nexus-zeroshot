@@ -79,3 +79,27 @@ def detect_languages(text: str) -> list[str]:
         langs.append("Kannada")
     if DEVANAGARI_BLOCK_RE.search(text):
         langs.append("Hindi / Devanagari")
+
+
+ latin_words = {w.lower() for w in LATIN_WORD_RE.findall(text)}
+    if latin_words:
+        norm_words = {normalize_kanglish(w) for w in latin_words}
+        norm_markers = {normalize_kanglish(m) for m in KANGLISH_MARKER_WORDS}
+        if latin_words & KANGLISH_MARKER_WORDS or norm_words & norm_markers:
+            langs.append("Kanglish")
+        if latin_words & HINGLISH_MARKER_WORDS:
+            langs.append("Hinglish / Hindi")
+        if "Kannada" not in langs and "Kanglish" not in langs:
+            langs.append("English")
+        elif any(w in latin_words for w in {
+            "account", "bank", "click", "update", "verify", "urgent", "blocked",
+            "kyc", "otp", "pin", "link", "dear", "customer", "electricity", "police",
+        }):
+            langs.append("English")
+
+    return langs or ["Unknown"]
+
+
+# ---------------------------------------------------------------------------
+# Rule Catalogs
+# ------------------------------------------------------------------
